@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Offline filesystem conversion and capacity audit; never writes device partitions."""
-import argparse, hashlib, json, os, pathlib, stat, struct, subprocess, tempfile, zipfile, time, datetime, shlex, shutil
+import argparse, hashlib, json, os, pathlib, stat, struct, subprocess, tempfile, zipfile, time, datetime, shlex, shutil, errno
 P = pathlib.Path
 SOURCE = '3cd49631cec60b9814dcfefadb660e2fb5f4312a48171844ea0a2721ba5cdb72'
 EXPECTED = {
@@ -52,12 +52,13 @@ def sha(p, label=None):
     return h.hexdigest()
 
 def extract(z, name, dst, length):
-    progress = Progress(f'Extract {name}', length); done = 0
+    progress = Progress(f'Extract and hash {name}', length); done = 0; h=hashlib.sha256()
     with z.open(name) as r, dst.open('wb') as w:
         while chunk := r.read(CHUNK):
-            w.write(chunk); done += len(chunk); progress.update(done)
+            w.write(chunk); h.update(chunk); done += len(chunk); progress.update(done)
     progress.update(done, final=True)
     if done != length: raise ValueError(f'Extracted length mismatch: {name}')
+    return h.hexdigest()
 
 def run(*args):
     cmd = shlex.join(args)
@@ -78,7 +79,7 @@ def capacity(sizes):
     total=sum(rounded(x) for x in [*sizes,ODM])+RESERVE
     return {'group_max_bytes':GROUP,'odm_bytes':ODM,'conservative_reserve_bytes':RESERVE,'aligned_total_with_reserve':total,'remaining_bytes':GROUP-total,'fits':total<=GROUP}
 
-def inventory(root):
+def inventory(root, *, read_data=False, full=False):
     result={}; links={}
     start=last=time.monotonic(); bytes_read=0
     log(f'START inventory: {root}')
@@ -87,8 +88,18 @@ def inventory(root):
         st=path.lstat(); m=st.st_mode
         item={'mode':m,'uid':st.st_uid,'gid':st.st_gid,'xattrs':{n:os.getxattr(path,n,follow_symlinks=False).hex() for n in sorted(os.listxattr(path,follow_symlinks=False))}}
         if stat.S_ISREG(m):
-            item.update(size=st.st_size,sha256=sha(path))
-            bytes_read+=st.st_size
+            item['size']=st.st_size
+            if read_data or full:
+                try:
+                    if full:
+                        item['sha256']=sha(path)
+                    else:
+                        with path.open('rb') as f:
+                            while f.read(CHUNK): pass
+                except OSError as e:
+                    log(f'FILE READ ERROR: {rel!r}: errno={e.errno}, {e.strerror}')
+                    raise OSError(e.errno, f'{e.strerror}; file={rel}', str(path)) from e
+                bytes_read+=st.st_size
         elif stat.S_ISLNK(m): item['target']=os.readlink(path)
         elif stat.S_ISCHR(m) or stat.S_ISBLK(m): item['rdev']=st.st_rdev
         elif not (stat.S_ISDIR(m) or stat.S_ISFIFO(m)): raise ValueError(f'Unsupported inode: {rel}')
@@ -98,12 +109,12 @@ def inventory(root):
         result[rel]=item
         now=time.monotonic()
         if now-last>=INTERVAL:
-            log(f'Inventory: {len(result):,} entries, {bytes_read/MIB:.1f} MiB hashed, elapsed {now-start:.1f}s')
+            log(f'Inventory: {len(result):,} entries, {bytes_read/MIB:.1f} MiB read, elapsed {now-start:.1f}s')
             last=now
         if stat.S_ISDIR(m):
             for child in sorted(path.iterdir(),key=lambda p:p.name): walk(child,rel+'/'+child.name if rel!='.' else child.name)
     walk(root,'.')
-    log(f'DONE inventory: {len(result):,} entries, {bytes_read/MIB:.1f} MiB hashed, elapsed {time.monotonic()-start:.1f}s')
+    log(f'DONE inventory: {len(result):,} entries, {bytes_read/MIB:.1f} MiB read, elapsed {time.monotonic()-start:.1f}s')
     return result
 
 def features(path):
@@ -113,30 +124,49 @@ def features(path):
     if sb[12]!=12 or incompatible & ~1: raise ValueError(f'Unsupported EROFS block size or feature bits: {sb[12]}, {incompatible:#x}')
     return {'block_size':1<<sb[12],'feature_incompat':hex(incompatible)}
 
-def convert(src,dst,base):
+def convert(src,dst,base,full=False):
     a=base/'ext4'; b=base/'erofs'; a.mkdir(); b.mkdir()
     run('e2fsck','-fn',str(src))
     run('mount','-t','ext4','-o','loop,ro,noload',str(src),str(a))
     try:
-        original=inventory(a)
-        run('mkfs.erofs','-zlz4hc,12','-C4096','-Elegacy-compress',str(dst),str(a))
-        info=features(dst)
-        run('fsck.erofs',str(dst))
-        run('mount','-t','erofs','-o','loop,ro',str(dst),str(b))
-        try: rebuilt=inventory(b)
-        finally: run('umount',str(b))
-        log('Comparing original and rebuilt inventories')
-        diff=sorted(k for k in original.keys()|rebuilt.keys() if original.get(k)!=rebuilt.get(k))
-        if diff: raise ValueError(f'Filesystem content/metadata mismatch ({len(diff)}): {diff[:30]}')
-        info['verified_entries']=len(original)
-        log(f'Metadata and content comparison passed: {len(original):,} entries')
-        return info
+        original=inventory(a,full=full)
+        # Samsung's backported driver supports compacted LZ4 indexes.
+        # Do not use legacy-compress (disables compacted indexes and zero padding).
+        for compressor in ('lz4hc,9','lz4'):
+            log(f'Building {dst.name} with {compressor}, compacted 4 KiB clusters')
+            dst.unlink(missing_ok=True)
+            try:
+                run('mkfs.erofs','-z'+compressor,'-C4096',str(dst),str(a))
+                info=features(dst)
+                run('fsck.erofs',str(dst))
+                run('mount','-t','erofs','-o','loop,ro',str(dst),str(b))
+                try:
+                    rebuilt=inventory(b,read_data=True,full=full)
+                finally:
+                    run('umount',str(b))
+            except (OSError, subprocess.CalledProcessError) as e:
+                log(f'EROFS build/read failed using {compressor}: {e}')
+                try:
+                    result=subprocess.run(['dmesg'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace',check=False)
+                    log('Recent kernel messages:\n'+'\n'.join(result.stdout.splitlines()[-45:]))
+                except OSError as err: log(f'Kernel log unavailable: {err}')
+                if compressor=='lz4hc,9' and (isinstance(e,subprocess.CalledProcessError) or e.errno in (errno.EUCLEAN,errno.EIO)):
+                    log('Retrying once with regular LZ4; no invalid image will be accepted.')
+                    continue
+                raise
+            log('Comparing original and rebuilt metadata' + (' and content hashes' if full else ''))
+            diff=sorted(k for k in original.keys()|rebuilt.keys() if original.get(k)!=rebuilt.get(k))
+            if diff: raise ValueError(f'Filesystem content/metadata mismatch ({len(diff)}): {diff[:30]}')
+            info.update(verified_entries=len(original),compression=compressor,output_all_regular_files_read=True,content_hash_comparison=full)
+            log(f'Passed: {len(original):,} entries; all output regular files readable')
+            return info
+        raise RuntimeError('No readable EROFS candidate produced')
     finally: run('umount',str(a))
 
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('archive',type=P); p.add_argument('out',type=P); args=p.parse_args()
+    p=argparse.ArgumentParser(); p.add_argument('archive',type=P); p.add_argument('out',type=P); p.add_argument('--full-verify',action='store_true',help='Also compare every input/output file SHA-256'); args=p.parse_args()
     archive=args.archive.resolve(); out=args.out.resolve(); out.mkdir(parents=True,exist_ok=True)
-    report={'status':'OFFLINE ONLY - NOT FLASHABLE','input_archive_sha256':SOURCE,'images':{},'limitations':['No AVB or first-stage mount configuration modifications','No device runtime validation','No storage-authentication changes','Timestamp and physical extent equality not required; content and security metadata compared for converted filesystems']}
+    report={'status':'OFFLINE ONLY - NOT FLASHABLE','input_archive_sha256':SOURCE,'full_file_hash_comparison':args.full_verify,'images':{},'limitations':['No AVB or first-stage mount configuration modifications','No device runtime validation','No storage-authentication changes','Timestamp and physical extent equality not required; metadata compared and output files read; content hashes compared only with --full-verify']}
     def save(): (out/'capacity-report.json').write_text(json.dumps(report,indent=2)+'\n')
     save()
     log(f'Alpha 6 offline conversion started; input={archive}; output={out}')
@@ -151,15 +181,14 @@ def main():
                     log(f'PARTITION {index}/{len(EXPECTED)}: {name}; free disk {shutil.disk_usage(out).free/1024**3:.2f} GiB')
                     if z.getinfo(name).file_size!=length: raise ValueError(f'Unexpected length: {name}')
                     src=base/name
-                    extract(z,name,src,length)
-                    if sha(src, f'Verify extracted {name}')!=digest: raise ValueError(f'Input hash mismatch: {name}')
+                    if extract(z,name,src,length)!=digest: raise ValueError(f'Input hash mismatch: {name}')
                     if name=='vendor.img':
                         entry={'format':'ext4 (unchanged)','input_bytes':length,'output_bytes':length,'sha256':digest}
                     else:
                         dst=out/(name.removesuffix('.img')+'.erofs.img')
                         work=base/(name+'.mounts'); work.mkdir()
-                        entry=convert(src,dst,work); entry.update(format='erofs',input_bytes=length,output_bytes=dst.stat().st_size,sha256=sha(dst, f'Hash output {dst.name}'))
-                    if sha(src, f'Recheck unchanged {name}')!=digest: raise ValueError('Source image changed')
+                        entry=convert(src,dst,work,full=args.full_verify); entry.update(format='erofs',input_bytes=length,output_bytes=dst.stat().st_size,sha256=sha(dst, f'Hash output {dst.name}'))
+                    if args.full_verify and sha(src, f'Recheck unchanged {name}')!=digest: raise ValueError('Source image changed')
                     src.unlink(); report['images'][name]=entry; save()
                     log(f'PARTITION DONE: {name}; output {entry["output_bytes"]/MIB:.1f} MiB')
         report['capacity']=capacity([i['output_bytes'] for i in report['images'].values()]); report['status']='OFFLINE CAPACITY AUDIT COMPLETE - NOT FLASHABLE'; save()
