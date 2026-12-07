@@ -1,0 +1,29 @@
+{
+  "status": "OFFLINE BOOT DRAFT ONLY - NOT FLASHABLE",
+  "input_boot_sha256": "c65b4b9610aebe3f9797ecf28258b5b49a0fab23c359096e00bca3035fb41d01",
+  "draft_boot_sha256": "f97ecf44413374ec36539912fd5a598dc7f5f6aafd65bdbebee85ed846a88976",
+  "input_bytes": 17477632,
+  "draft_bytes": 17477632,
+  "kernel_sha256": "cc5b436a5b30cd0497851e0024d3d3403a055154504eb110f4421154cd81924b",
+  "dtb_sha256": "15bab80895c9c7b7ac119e822f4972a4375afdf170b3883b6b90f67db9e44468",
+  "header_version": 2,
+  "page_size": 2048,
+  "ramdisk_entries": 18,
+  "changed_entries": [
+    "fstab.emmc",
+    "fstab.mt6833"
+  ],
+  "unchanged_other_entries": 16,
+  "verified_header_id": true,
+  "verified_kernel_and_dtb_unchanged": true,
+  "verified_original_fstab_rows_preserved": true,
+  "avb_flags_unchanged": true,
+  "userdata_encryption_configuration_unchanged": true,
+  "limitations": [
+    "No AVB signature or device trust validation",
+    "No native boot test",
+    "Vendor fstab has not been modified or verified offline",
+    "No super image created; ODM and vendor are not in the Alpha 6 artifact",
+    "Storage unlock issue remains unresolved"
+  ]
+}
