@@ -1,0 +1,9 @@
+# Alpha 6.5 — experimental Magisk AP for the existing SM-A136B port
+
+Merge these files into the existing private A13-ARM64-Build repository. Run **A13 Alpha 6.5 - Magisk native AP** with no inputs. The supplied Magisk 31.1 boot image is already included. The existing Alpha 6.3 artifact (run 47870049639) must still be available.
+
+This is a complete developer-signed AP experiment, not a boot-only TAR. The builder verifies the original input boot and super against the Alpha 6.3 manifest, checks the exact uploaded patched boot, verifies both EROFS fstab files and DTB are unchanged, then regenerates the matching AVB metadata with flags 0. The unchanged framework filesystems are reused; their integrity trees and the super container are rebuilt to keep the signing set consistent. No EROFS recompression or kernel compilation is performed. The source Magisk image retains its own init and kernel modifications; their runtime behavior is unverified. Its KEEPVERITY and KEEPFORCEENCRYPT settings are true. No userdata or metadata partition is included.
+
+The original 6.4 workflow may have generated an ephemeral signing key. If the existing A13_AVB_KEY repository secret is set, it will be used; otherwise the new build uses a new temporary developer key. Never upload a private key to the repository. Bootloader acceptance and root are not established by successful offline verification. Keep the original working 6.4 AP and recovery package. Do not relock the bootloader. This project does not write to any device.
+
+Expected output: `A136B_OneUI61_ARM64_Alpha65_MAGISK_EXPERIMENTAL_AP.tar`, in `alpha65-root-AP-<run_id>`. Inspect `alpha65-root-report-<run_id>` before considering device testing. The report includes the Magisk boot audit. Use the original working ROM as fallback. Full AVB signing and assembly run in CI; local validation only covers the actual boot pair, descriptor parsing and Python/YAML syntax. No claim of a working boot or data retention is made.
