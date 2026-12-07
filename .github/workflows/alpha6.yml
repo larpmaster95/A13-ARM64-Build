@@ -1,0 +1,65 @@
+name: A13 Alpha 6 - offline native capacity
+on:
+  workflow_dispatch:
+    inputs:
+      alpha5_run_id:
+        description: Successful Alpha 5 run ID
+        required: true
+        default: '47844132006'
+        type: string
+      alpha5_attempt:
+        description: Alpha 5 run attempt
+        required: true
+        default: '1'
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capacity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check privacy and reclaim storage
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          set -euo pipefail
+          test "$PRIVATE" = true || { echo 'Private repo required'; exit 1; }
+          sudo rm -rf -- /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo apt-get update
+          sudo apt-get install -y e2fsprogs erofs-utils
+          sudo apt-get clean
+          sudo modprobe erofs
+          df -h .
+          python3 -c 'import shutil; assert shutil.disk_usage(".").free >= 20*1024**3, "Need 20 GiB free"'
+      - name: Download previous Alpha 5 candidate and convert offline
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.alpha5_run_id }}
+          ATTEMPT: ${{ inputs.alpha5_attempt }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ && "$ATTEMPT" =~ ^[0-9]+$ ]]
+          mkdir -p Alpha6-output alpha5-input
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name "A13-Alpha5-OFFLINE-DO-NOT-FLASH-$RUN_ID-$ATTEMPT" --dir alpha5-input
+          sudo python3 alpha6_capacity.py alpha5-input/A13-OneUI61-ARM64-Alpha5-OFFLINE-CANDIDATE.zip Alpha6-output
+      - name: Upload capacity report
+        if: always() && github.event.repository.private == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpha6-capacity-${{ github.run_id }}
+          path: Alpha6-output/capacity-report.json
+          if-no-files-found: warn
+      - name: Upload validated offline EROFS images
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpha6-EROFS-OFFLINE-NOT-FLASHABLE-${{ github.run_id }}
+          path: Alpha6-output/*.erofs.img
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 3
