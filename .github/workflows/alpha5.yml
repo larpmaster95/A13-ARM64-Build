@@ -1,4 +1,4 @@
-name: A13 Alpha 5 CI - offline candidate
+name: A13 Alpha 5 CI - complete offline build v2
 on:
   workflow_dispatch:
     inputs:
@@ -6,7 +6,7 @@ on:
         description: 'Test CI only, audit inputs, or assemble the offline candidate'
         type: choice
         options: [test, audit, build]
-        default: test
+        default: build
       runner:
         description: 'Linux runner label (ubuntu-24.04 or your custom runner label)'
         type: string
@@ -78,7 +78,7 @@ jobs:
           command -v gh
           command -v debugfs
           command -v e2fsck
-      - name: Get validated inputs
+      - name: Download inputs AND assemble candidate
         if: inputs.mode != 'test'
         shell: bash
         env:
@@ -94,3 +94,56 @@ jobs:
             args=(); [[ "$MODE" != build ]] || args+=(--build)
             python3 input_assets.py fetch --tag "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --out "$input_dir" "${args[@]}"
           fi
+          printf 'INPUT_DIR=%s\n' "$input_dir" >> "$GITHUB_ENV"
+          export INPUT_DIR="$input_dir"
+          echo 'Inputs ready. Starting offline firmware validation/assembly.'
+          df -h .
+          out="$GITHUB_WORKSPACE/Alpha5-output"
+          mkdir -p "$out"
+          args=(); [[ "$MODE" != build ]] || args+=(--build)
+          python3 build_alpha5.py --alpha4 "$INPUT_DIR/alpha4.zip" --stock "$INPUT_DIR/stock.zip" --dependencies "$INPUT_DIR/dependencies.zip" --runtime "$INPUT_DIR/runtime-libs" --tools "$(dirname "$(command -v debugfs)")" --out "$out" "${args[@]}"
+          python3 verify_result.py "$out" "$MODE"
+          if [[ "$MODE" == build ]]; then
+            test -s "$out/A13-OneUI61-ARM64-Alpha5-OFFLINE-CANDIDATE.zip"
+            test -s "$out/SHA256SUMS"
+            ls -lh "$out/A13-OneUI61-ARM64-Alpha5-OFFLINE-CANDIDATE.zip"
+          fi
+      - name: Upload diagnostics
+        if: always() && inputs.mode != 'test' && github.event.repository.private == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpha5-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            Alpha5-output/*.json
+            Alpha5-output/*.log
+            Alpha5-output/*.rc
+            Alpha5-output/SHA256SUMS
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Upload offline candidate (not flashable)
+        id: candidate_upload
+        if: success() && inputs.mode == 'build'
+        uses: actions/upload-artifact@v4
+        with:
+          name: A13-Alpha5-OFFLINE-DO-NOT-FLASH-${{ github.run_id }}-${{ github.run_attempt }}
+          path: Alpha5-output/A13-OneUI61-ARM64-Alpha5-OFFLINE-CANDIDATE.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 3
+      - name: Confirm candidate artifact exists
+        if: inputs.mode == 'build'
+        shell: bash
+        env:
+          ARTIFACT_ID: ${{ steps.candidate_upload.outputs.artifact-id }}
+          ARTIFACT_URL: ${{ steps.candidate_upload.outputs.artifact-url }}
+        run: |
+          set -euo pipefail
+          test -n "$ARTIFACT_ID"
+          test -n "$ARTIFACT_URL"
+          echo "Candidate uploaded: $ARTIFACT_URL"
+          printf '## Offline candidate (not flashable)\n\n[Download artifact](%s)\n' "$ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"
+      - name: Clean up downloaded inputs
+        if: always() && inputs.mode != 'test' && inputs.source == 'release'
+        shell: bash
+        run: |
+          if [[ "${INPUT_DIR:-}" == "$RUNNER_TEMP"/a13-inputs.* ]]; then rm -rf -- "$INPUT_DIR"; fi
