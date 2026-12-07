@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Offline filesystem conversion and capacity audit; never writes device partitions."""
-import argparse, hashlib, json, os, pathlib, stat, struct, subprocess, tempfile, zipfile
+import argparse, hashlib, json, os, pathlib, stat, struct, subprocess, tempfile, zipfile, time, datetime, shlex, shutil
 P = pathlib.Path
 SOURCE = '3cd49631cec60b9814dcfefadb660e2fb5f4312a48171844ea0a2721ba5cdb72'
 EXPECTED = {
@@ -14,10 +14,64 @@ ODM=8496*512
 ALIGN=1048576
 RESERVE=64*ALIGN
 
-def sha(p):
-    with open(p,'rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
+MIB = 1024**2
+INTERVAL = 10
+CHUNK = 4*MIB
+START = time.monotonic()
+
+def log(message):
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime('%H:%M:%S UTC')
+    print(f'[{stamp} | +{time.monotonic()-START:.1f}s] {message}', flush=True)
+
+class Progress:
+    def __init__(self, label, total):
+        self.label, self.total = label, total
+        self.start = self.last = time.monotonic()
+        log(f'START {label}: {total/MIB:.1f} MiB')
+    def update(self, done, final=False):
+        now = time.monotonic()
+        if not final and now-self.last < INTERVAL:
+            return
+        elapsed = max(now-self.start, 0.001)
+        speed = done/elapsed
+        percent = 100*done/self.total if self.total else 100
+        eta = f', ETA {max(0, self.total-done)/speed:.0f}s' if speed and not final else ''
+        log(f'{"DONE" if final else "PROGRESS"} {self.label}: {done/MIB:.1f}/{self.total/MIB:.1f} MiB ({percent:.1f}%), {speed/MIB:.1f} MiB/s, elapsed {elapsed:.1f}s{eta}')
+        self.last = now
+
+def sha(p, label=None):
+    # Avoid logging every tiny file in the filesystem inventory.
+    if label is None:
+        with open(p,'rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
+    progress = Progress(label, p.stat().st_size)
+    h = hashlib.sha256(); done = 0
+    with open(p,'rb') as f:
+        while chunk := f.read(CHUNK):
+            h.update(chunk); done += len(chunk); progress.update(done)
+    progress.update(done, final=True)
+    return h.hexdigest()
+
+def extract(z, name, dst, length):
+    progress = Progress(f'Extract {name}', length); done = 0
+    with z.open(name) as r, dst.open('wb') as w:
+        while chunk := r.read(CHUNK):
+            w.write(chunk); done += len(chunk); progress.update(done)
+    progress.update(done, final=True)
+    if done != length: raise ValueError(f'Extracted length mismatch: {name}')
+
 def run(*args):
-    print('+',*args,flush=True); subprocess.run(args,check=True)
+    cmd = shlex.join(args)
+    log(f'COMMAND START: {cmd}')
+    start = time.monotonic()
+    with subprocess.Popen(args) as proc:
+        while True:
+            try:
+                code = proc.wait(timeout=INTERVAL)
+                break
+            except subprocess.TimeoutExpired:
+                log(f'COMMAND STILL RUNNING: {args[0]}, PID {proc.pid}, elapsed {time.monotonic()-start:.0f}s (heartbeat, not percentage)')
+        log(f'COMMAND END: {args[0]}, exit={code}, elapsed {time.monotonic()-start:.1f}s')
+        if code: raise subprocess.CalledProcessError(code,args)
 def rounded(n): return (n+ALIGN-1)//ALIGN*ALIGN
 
 def capacity(sizes):
@@ -26,11 +80,15 @@ def capacity(sizes):
 
 def inventory(root):
     result={}; links={}
+    start=last=time.monotonic(); bytes_read=0
+    log(f'START inventory: {root}')
     def walk(path, rel):
+        nonlocal last, bytes_read
         st=path.lstat(); m=st.st_mode
         item={'mode':m,'uid':st.st_uid,'gid':st.st_gid,'xattrs':{n:os.getxattr(path,n,follow_symlinks=False).hex() for n in sorted(os.listxattr(path,follow_symlinks=False))}}
         if stat.S_ISREG(m):
             item.update(size=st.st_size,sha256=sha(path))
+            bytes_read+=st.st_size
         elif stat.S_ISLNK(m): item['target']=os.readlink(path)
         elif stat.S_ISCHR(m) or stat.S_ISBLK(m): item['rdev']=st.st_rdev
         elif not (stat.S_ISDIR(m) or stat.S_ISFIFO(m)): raise ValueError(f'Unsupported inode: {rel}')
@@ -38,9 +96,15 @@ def inventory(root):
             item['hardlink_first']=links.setdefault((st.st_dev,st.st_ino),rel)
             item['nlink']=st.st_nlink
         result[rel]=item
+        now=time.monotonic()
+        if now-last>=INTERVAL:
+            log(f'Inventory: {len(result):,} entries, {bytes_read/MIB:.1f} MiB hashed, elapsed {now-start:.1f}s')
+            last=now
         if stat.S_ISDIR(m):
             for child in sorted(path.iterdir(),key=lambda p:p.name): walk(child,rel+'/'+child.name if rel!='.' else child.name)
-    walk(root,'.'); return result
+    walk(root,'.')
+    log(f'DONE inventory: {len(result):,} entries, {bytes_read/MIB:.1f} MiB hashed, elapsed {time.monotonic()-start:.1f}s')
+    return result
 
 def features(path):
     with open(path,'rb') as f: f.seek(1024); sb=f.read(128)
@@ -61,9 +125,11 @@ def convert(src,dst,base):
         run('mount','-t','erofs','-o','loop,ro',str(dst),str(b))
         try: rebuilt=inventory(b)
         finally: run('umount',str(b))
+        log('Comparing original and rebuilt inventories')
         diff=sorted(k for k in original.keys()|rebuilt.keys() if original.get(k)!=rebuilt.get(k))
         if diff: raise ValueError(f'Filesystem content/metadata mismatch ({len(diff)}): {diff[:30]}')
         info['verified_entries']=len(original)
+        log(f'Metadata and content comparison passed: {len(original):,} entries')
         return info
     finally: run('umount',str(a))
 
@@ -73,29 +139,34 @@ def main():
     report={'status':'OFFLINE ONLY - NOT FLASHABLE','input_archive_sha256':SOURCE,'images':{},'limitations':['No AVB or first-stage mount configuration modifications','No device runtime validation','No storage-authentication changes','Timestamp and physical extent equality not required; content and security metadata compared for converted filesystems']}
     def save(): (out/'capacity-report.json').write_text(json.dumps(report,indent=2)+'\n')
     save()
+    log(f'Alpha 6 offline conversion started; input={archive}; output={out}')
     try:
-        if sha(archive)!=SOURCE: raise ValueError('Input archive SHA-256 does not match successful Alpha 5 CI run')
+        log(f'Free disk: {shutil.disk_usage(out).free/1024**3:.2f} GiB')
+        if sha(archive, 'Verify Alpha 5 archive')!=SOURCE: raise ValueError('Input archive SHA-256 does not match successful Alpha 5 CI run')
         with zipfile.ZipFile(archive) as z:
             if sorted(z.namelist())!=sorted(EXPECTED): raise ValueError('Unexpected ZIP members')
             with tempfile.TemporaryDirectory(prefix='alpha6-',dir=out) as tmp:
                 base=P(tmp)
-                for name,(length,digest) in EXPECTED.items():
+                for index,(name,(length,digest)) in enumerate(EXPECTED.items(),1):
+                    log(f'PARTITION {index}/{len(EXPECTED)}: {name}; free disk {shutil.disk_usage(out).free/1024**3:.2f} GiB')
                     if z.getinfo(name).file_size!=length: raise ValueError(f'Unexpected length: {name}')
                     src=base/name
-                    with z.open(name) as r,src.open('wb') as w:
-                        import shutil; shutil.copyfileobj(r,w,1024*1024)
-                    if sha(src)!=digest: raise ValueError(f'Input hash mismatch: {name}')
+                    extract(z,name,src,length)
+                    if sha(src, f'Verify extracted {name}')!=digest: raise ValueError(f'Input hash mismatch: {name}')
                     if name=='vendor.img':
                         entry={'format':'ext4 (unchanged)','input_bytes':length,'output_bytes':length,'sha256':digest}
                     else:
                         dst=out/(name.removesuffix('.img')+'.erofs.img')
                         work=base/(name+'.mounts'); work.mkdir()
-                        entry=convert(src,dst,work); entry.update(format='erofs',input_bytes=length,output_bytes=dst.stat().st_size,sha256=sha(dst))
-                    if sha(src)!=digest: raise ValueError('Source image changed')
+                        entry=convert(src,dst,work); entry.update(format='erofs',input_bytes=length,output_bytes=dst.stat().st_size,sha256=sha(dst, f'Hash output {dst.name}'))
+                    if sha(src, f'Recheck unchanged {name}')!=digest: raise ValueError('Source image changed')
                     src.unlink(); report['images'][name]=entry; save()
+                    log(f'PARTITION DONE: {name}; output {entry["output_bytes"]/MIB:.1f} MiB')
         report['capacity']=capacity([i['output_bytes'] for i in report['images'].values()]); report['status']='OFFLINE CAPACITY AUDIT COMPLETE - NOT FLASHABLE'; save()
-        print(json.dumps(report['capacity'],indent=2))
+        log('Capacity calculation complete')
+        print(json.dumps(report['capacity'],indent=2),flush=True)
         if not report['capacity']['fits']: raise ValueError('Images exceed conservative super capacity')
     except Exception as e:
+        log(f'FAILED: {e}')
         report['error']=str(e); report['status']='FAILED OFFLINE AUDIT - NOT FLASHABLE'; save(); raise
 if __name__=='__main__': main()
