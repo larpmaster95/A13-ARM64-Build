@@ -3,7 +3,7 @@ The caller must compare the mounted output to the returned expected inventory.
 """
 import os, stat, subprocess, tarfile, tempfile
 from pathlib import Path
-from legacy_inventory import inventory
+from legacy_inventory import inventory, features
 from verified_copy import report_diff, METADATA
 
 
@@ -61,7 +61,7 @@ def write_tar(root, expected, fileobj):
             tar.addfile(t)
 
 
-def rebuild_from_manifest(root, original, destination):
+def rebuild_from_manifest(root, original, destination, profiles=((), ("-Elegacy-compress",))):
     destination=Path(destination); expected=expected_inventory(root,original)
     # EROFS 1.7.1 resolves SOURCE with realpath(). Anonymous TemporaryFile
     # descriptors have no pathname, so use a named, closed, seekable archive.
@@ -70,7 +70,20 @@ def rebuild_from_manifest(root, original, destination):
         archive=Path(tmp)/'source.tar'
         with archive.open('wb') as f:
             write_tar(root,expected,f)
-        cmd=['mkfs.erofs','--tar=f','-zlz4hc,12','-C4096',str(destination),str(archive.resolve())]
-        print('+', *cmd,flush=True)
-        subprocess.run(cmd,check=True)
+        # Reuse the same exact manifest TAR for a second encoding if needed.
+        # Never accept a candidate solely because mkfs returned success.
+        for i, profile in enumerate(profiles):
+            destination.unlink(missing_ok=True)
+            cmd=['mkfs.erofs','--tar=f','-zlz4hc,12','-C4096',*profile,str(destination),str(archive.resolve())]
+            print('+', *cmd,flush=True)
+            try:
+                subprocess.run(cmd,check=True)
+                features(destination)
+                subprocess.run(['fsck.erofs',str(destination)],check=True)
+                print('EROFS structural check passed: '+ (' '.join(profile) or 'default compact indexes'),flush=True)
+                break
+            except (subprocess.CalledProcessError, ValueError) as e:
+                destination.unlink(missing_ok=True)
+                if i == len(profiles)-1: raise
+                print(f'EROFS encoding rejected ({e}); retrying the same archive with full legacy indexes',flush=True)
     return expected

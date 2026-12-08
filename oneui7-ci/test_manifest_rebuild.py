@@ -24,10 +24,12 @@ class ManifestTests(unittest.TestCase):
             root=Path(d); tree=root/'tree'; tree.mkdir(); (tree/'data').write_bytes(b'test')
             expected=inventory(tree); image=root/'out.img'; seen=[]
             def fake_mkfs(cmd, **kw):
-                self.assertEqual(cmd[0],'mkfs.erofs'); self.assertTrue(kw['check'])
+                self.assertTrue(kw['check'])
+                if cmd[0]=='fsck.erofs': return
+                self.assertEqual(cmd[0],'mkfs.erofs')
                 source=Path(cmd[-1]); self.assertTrue(source.resolve(strict=True).is_file()); seen.append(source)
                 with tarfile.open(source) as t: self.assertEqual(t.extractfile('data').read(),b'test')
-            with patch('manifest_rebuild.subprocess.run',side_effect=fake_mkfs):
+            with patch('manifest_rebuild.subprocess.run',side_effect=fake_mkfs), patch('manifest_rebuild.features'):
                 self.assertEqual(rebuild_from_manifest(tree,expected,image),expected)
             self.assertFalse(seen[0].exists())
             def fail_mkfs(cmd, **kw):
@@ -35,5 +37,19 @@ class ManifestTests(unittest.TestCase):
             with patch('manifest_rebuild.subprocess.run',side_effect=fail_mkfs):
                 with self.assertRaises(subprocess.CalledProcessError): rebuild_from_manifest(tree,expected,image)
             self.assertFalse(seen[-1].exists())
+
+    def test_fsck_failure_retries_legacy_on_same_archive(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d); tree=root/'tree'; tree.mkdir(); (tree/'data').write_bytes(b'test')
+            expected=inventory(tree); image=root/'out.img'; calls=[]
+            def fake(cmd, **kw):
+                calls.append(cmd)
+                if cmd[0]=='mkfs.erofs':
+                    image.write_bytes(b'candidate')
+                elif len(calls)==2:
+                    raise subprocess.CalledProcessError(1,cmd)
+            with patch('manifest_rebuild.subprocess.run',side_effect=fake), patch('manifest_rebuild.features'):
+                self.assertEqual(rebuild_from_manifest(tree,expected,image),expected)
+            self.assertEqual(calls[0][-1],calls[2][-1]); self.assertIn('-Elegacy-compress',calls[2]); self.assertEqual(len(calls),4)
 
 if __name__=='__main__': unittest.main()
