@@ -1,4 +1,4 @@
-name: A13 One UI 7 A15BOOT CI (Alpha2 USB restoration)
+name: A13 One UI 7 A15BOOT CI (USB restoration + Zygote preflight)
 on:
   workflow_dispatch:
     inputs:
@@ -30,9 +30,9 @@ jobs:
           ba3d6515f263309b1f0427936fb019974a3da673a123b36ca791dc6c07e5cd60  oneui7-ci/manifest_smoke.py
           b95a9628b8d7b9c89571e9234cf6d10587e753e6aacaa57b02bfffac9ac554dc  oneui7-ci/test_manifest_rebuild.py
           23f827223b560291dfe7fe06dc214b92f29e5ec3d25ab1a9ac48f6633e1ce6a9  oneui7-ci/legacy_inventory.py
-          bf296201b32af9110fe664a25792808f109486ef3a21228a1b968a8d80b8719a  oneui7-ci/prepare_candidate.py
-          f1775eb675a401f6f273ebc401584e32b7cd77eb4051e6797c705e9b509078cd  oneui7-ci/abi_integration.py
-          0478f83a6d605fb7927185dac4b9ecd76f23867448b66080cbdf6585ef527eee  oneui7-ci/test_abi_integration.py
+          866679d16a3380dd4cd8440c36c24ac975ee9df766e40a811077d6d88771f456  oneui7-ci/prepare_candidate.py
+          5b176c558325fbf24340889e150173af46d1d9ce7e4d6e5db557a5d7165662da  oneui7-ci/abi_integration.py
+          dc61f9e4d2f24a2ae024b514a1c1493b64b5e57f274c931e6368b15b10f446bd  oneui7-ci/test_abi_integration.py
           ede03a34464328606c559e3cf2fe0487a9afc2d5dbd93f07681e25509bdeda4b  oneui7-ci/usb_restore.py
           0d73afce95250cfc7b44fd64895e3f0827be8f888283dfe591cb4b6223377df2  oneui7-ci/test_usb_restore.py
           756882e61e7d1fe43386d935529be13d86761f7061ab5cc1d365b59836beb9c0  oneui7-ci/usb-reference/init.usb.configfs.rc
