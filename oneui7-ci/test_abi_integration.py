@@ -39,4 +39,25 @@ class Tests(unittest.TestCase):
  def test_escape(self):
   with tempfile.TemporaryDirectory() as t:
    p,rc=self.fixture(t);(p/'bin/app_process').symlink_to('/bin/sh');rc.write_text('service zygote /system/bin/app_process\nservice zygote_secondary /system/bin/app_process32\n');self.assertRaisesRegex(RuntimeError,'outside system/bin',check_services,Path(t))
+ def test_samsung_import_layout(self):
+  with tempfile.TemporaryDirectory() as t:
+   p,rc=self.fixture(t); primary=rc.with_name('init.zygote64.rc')
+   rc.write_text('import /system/etc/init/hw/init.zygote64.rc\nservice zygote_secondary /system/bin/app_process32 -Xzygote /system/bin --zygote --socket-name=zygote_secondary --enable-lazy-preload\n   class main\n   priority -20\n   user root\n   group root readproc reserved_disk\n   socket zygote_secondary stream 660 root system\n   socket usap_pool_secondary stream 660 root system\n   onrestart restart zygote\n   task_profiles ProcessCapacityHigh MaxPerformance\n')
+   primary.write_text('service zygote /system/bin/app_process64 -Xzygote /system/bin --zygote --start-system-server\n   class main\n')
+   before=(rc.read_bytes(),primary.read_bytes()); result=adapt(Path(t),'system');self.assertEqual(result['checked_elf'][2]['machine'],183);self.assertEqual(result['checked_elf'][3]['machine'],40);self.assertEqual(before,(rc.read_bytes(),primary.read_bytes()))
+ def test_missing_import(self):
+  with tempfile.TemporaryDirectory() as t:
+   p,rc=self.fixture(t);rc.write_text('import /system/etc/init/hw/init.zygote64.rc\n');self.assertRaisesRegex(RuntimeError,'Missing or unsafe',check_services,Path(t))
+ def test_import_cycle(self):
+  with tempfile.TemporaryDirectory() as t:
+   p,rc=self.fixture(t);rc.write_text('import /system/etc/init/hw/init.zygote64.rc\n');rc.with_name('init.zygote64.rc').write_text('import /system/etc/init/hw/init.zygote64_32.rc\n');self.assertRaisesRegex(RuntimeError,'Cyclic',check_services,Path(t))
+ def test_import_wrong_elf(self):
+  with tempfile.TemporaryDirectory() as t:
+   p,rc=self.fixture(t);rc.write_text('import /system/etc/init/hw/init.zygote64.rc\nservice zygote_secondary /system/bin/app_process32\n');rc.with_name('init.zygote64.rc').write_text('service zygote /system/bin/app_process32\n');self.assertRaisesRegex(RuntimeError,'Wrong Zygote architecture',check_services,Path(t))
+ def test_import_duplicate_service(self):
+  with tempfile.TemporaryDirectory() as t:
+   p,rc=self.fixture(t);rc.write_text('import /system/etc/init/hw/init.zygote64.rc\nservice zygote /system/bin/app_process64\nservice zygote_secondary /system/bin/app_process32\n');rc.with_name('init.zygote64.rc').write_text('service zygote /system/bin/app_process64\n');self.assertRaisesRegex(RuntimeError,'duplicate Zygote',check_services,Path(t))
+ def test_import_escape(self):
+  with tempfile.TemporaryDirectory() as t:
+   p,rc=self.fixture(t);rc.write_text('import /system/etc/init/../../bin/app_process64\n');self.assertRaisesRegex(RuntimeError,'Missing or unsafe',check_services,Path(t))
 if __name__=='__main__':unittest.main()

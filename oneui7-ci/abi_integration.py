@@ -75,18 +75,40 @@ def image_path(root, path):
 def check_services(tree):
     tree=Path(tree).resolve()
     checked=[check_elf(tree,'system/bin/app_process64',2,183),check_elf(tree,'system/bin/app_process32',1,40)]
-    rc=tree/'system/etc/init/hw/init.zygote64_32.rc'
-    if not rc.is_file() or rc.is_symlink(): raise RuntimeError('Missing mixed Zygote init configuration: '+str(rc))
-    text=rc.read_text(encoding='utf-8-sig')
-    print('Actual donor init.zygote64_32.rc:\n'+text,flush=True)
     declarations={}
-    # Android init allows double quotes, escapes and backslash-newline continuations.
-    for line in re.sub(r'\\\r?\n', ' ', text).splitlines():
-        tokens=shlex.split(line,comments=True,posix=True)
-        if len(tokens)>=2 and tokens[0]=='service' and tokens[1] in ('zygote','zygote_secondary'):
-            if len(tokens)<3 or tokens[1] in declarations:
-                raise RuntimeError('Missing executable or duplicate Zygote service: '+line)
-            declarations[tokens[1]]=tokens[2:]
+    visited=set(); active=set()
+    init_root=tree/'system/etc/init'
+
+    def read_rc(device_path):
+        if not device_path.startswith('/system/etc/init/') or '${' in device_path:
+            raise RuntimeError('Unsupported Zygote init import: '+device_path)
+        path=tree/device_path.lstrip('/')
+        resolved=path.resolve()
+        if not resolved.is_relative_to(init_root) or resolved!=path or not path.is_file():
+            raise RuntimeError('Missing or unsafe Zygote init file: '+device_path)
+        if path in active:
+            raise RuntimeError('Cyclic Zygote init import: '+device_path)
+        if path in visited:
+            return
+        active.add(path)
+        content=path.read_text(encoding='utf-8-sig')
+        print('Actual donor '+device_path+':\n'+content,flush=True)
+        imports=[]
+        for line in re.sub(r'\\\r?\n', ' ', content).splitlines():
+            tokens=shlex.split(line,comments=True,posix=True)
+            if not tokens: continue
+            if tokens[0]=='import':
+                if len(tokens)!=2: raise RuntimeError('Invalid init import: '+line)
+                imports.append(tokens[1])
+            elif len(tokens)>=2 and tokens[0]=='service' and tokens[1] in ('zygote','zygote_secondary'):
+                if len(tokens)<3 or tokens[1] in declarations:
+                    raise RuntimeError('Missing executable or duplicate Zygote service: '+device_path+': '+line)
+                declarations[tokens[1]]=tokens[2:]
+        for imported in imports:
+            read_rc(imported)
+        active.remove(path); visited.add(path)
+
+    read_rc('/system/etc/init/hw/init.zygote64_32.rc')
     for service,cls,machine in [('zygote',2,183),('zygote_secondary',1,40)]:
         args=declarations.get(service)
         if not args: raise RuntimeError('Missing donor Zygote declaration: '+service)
