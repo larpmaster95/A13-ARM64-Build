@@ -8,7 +8,7 @@ on:
         default: oneui7-inputs
         type: string
 permissions:
-  contents: read
+  contents: write
 jobs:
   ap:
     runs-on: ubuntu-24.04
@@ -29,6 +29,8 @@ jobs:
           grep -Fxq oneui7-inputs.json /tmp/oneui7-assets
           python3 -u oneui7-ci/network_merge.py
           python3 -u oneui7-ci/test_verified_copy.py
+          python3 -u oneui7-ci/test_manifest_rebuild.py
+          python3 -u oneui7-ci/test_network_merge.py
       - name: Reclaim disk and install Linux image tools
         run: |
           set -euo pipefail
@@ -37,6 +39,7 @@ jobs:
           sudo apt-get install -y erofs-utils e2fsprogs apksigner aapt zipalign openssl binutils
           sudo apt-get clean
           sudo modprobe erofs
+          sudo python3 -u oneui7-ci/manifest_smoke.py
           docker build -t a13-alpha62-tools:local oneui7-ci/alpha64-tools
           python3 -u oneui7-ci/alpha64_sign.py --self-test
           python3 -u oneui7-ci/alpha64_smoke.py
@@ -61,36 +64,26 @@ jobs:
         env:
           A13_AVB_KEY: ${{ secrets.A13_AVB_KEY }}
         run: python3 -u oneui7-ci/alpha64_sign.py --source oneui7-ci/candidate
-      - name: Upload experimental AP and SHA256
+      - name: Publish experimental AP to private GitHub Release
         if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: A136B-OneUI7-ARM64-EXPERIMENTAL-AP-${{ github.run_id }}
-          path: |
-            oneui7-ci/OneUI7-output/*EXPERIMENTAL_AP.tar
-            oneui7-ci/OneUI7-output/SHA256SUMS
-          compression-level: 0
-          if-no-files-found: error
-          retention-days: 3
-      - name: Make build reports readable
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          set -euo pipefail
+          test "$PRIVATE" = true
+          cd oneui7-ci/OneUI7-output
+          sha256sum -c SHA256SUMS
+          ap=A136B_OneUI7_ARM64_EXPERIMENTAL_AP.tar
+          split -b 1900M -d -a 3 -- "$ap" "$ap.part-"
+          sha256sum "$ap".part-* > SHA256SUMS.parts
+          tag="oneui7-ap-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" "$ap".part-* SHA256SUMS SHA256SUMS.parts --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "One UI 7 experimental AP ${GITHUB_RUN_ID}" --notes "Offline build checks passed. Device boot and trust not validated. Download all numbered parts and join in order. Verify SHA256SUMS before use." --prerelease
+          echo "AP release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"
+      - name: Print metadata and build failure reports
         if: always()
         run: |
-          for d in oneui7-ci/candidate/networking oneui7-ci/candidate/metadata-reports; do
-            if [ -d "$d" ]; then sudo chown -R "$(id -u):$(id -g)" "$d"; fi
-          done
-      - name: Upload build provenance
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: OneUI7-build-report-${{ github.run_id }}
-          path: |
-            oneui7-ci/candidate/candidate-report.json
-            oneui7-ci/candidate/networking/*.json
-            oneui7-ci/candidate/metadata-reports/*.json
-            oneui7-ci/OneUI7-output/*.json
-            oneui7-ci/OneUI7-output/*.txt
-            oneui7-ci/OneUI7-output/developer-avb-public.pem
-          if-no-files-found: warn
+          sudo python3 -u oneui7-ci/print_reports.py
       - name: Clarify validation scope
         if: always()
         run: echo 'Experimental developer-signed AP only if all offline gates pass; no physical device boot or trust validation.' >> "$GITHUB_STEP_SUMMARY"
