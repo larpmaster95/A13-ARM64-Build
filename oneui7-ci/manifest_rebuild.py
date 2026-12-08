@@ -63,10 +63,14 @@ def write_tar(root, expected, fileobj):
 
 def rebuild_from_manifest(root, original, destination):
     destination=Path(destination); expected=expected_inventory(root,original)
-    # Use a seekable tar for compatibility with Ubuntu's erofs-utils 1.7.1.
-    with tempfile.TemporaryFile(dir=destination.parent) as f:
-        write_tar(root,expected,f); f.flush(); f.seek(0)
-        cmd=['mkfs.erofs','--tar=f','-zlz4hc,12','-C4096',str(destination),f'/proc/self/fd/{f.fileno()}']
-        print('+ mkfs.erofs --tar=f -zlz4hc,12 -C4096',destination,flush=True)
-        subprocess.run(cmd,pass_fds=(f.fileno(),),check=True)
+    # EROFS 1.7.1 resolves SOURCE with realpath(). Anonymous TemporaryFile
+    # descriptors have no pathname, so use a named, closed, seekable archive.
+    # Keep it on the output filesystem and clean it even if mkfs fails.
+    with tempfile.TemporaryDirectory(dir=destination.parent,prefix='erofs-tar-') as tmp:
+        archive=Path(tmp)/'source.tar'
+        with archive.open('wb') as f:
+            write_tar(root,expected,f)
+        cmd=['mkfs.erofs','--tar=f','-zlz4hc,12','-C4096',str(destination),str(archive.resolve())]
+        print('+', *cmd,flush=True)
+        subprocess.run(cmd,check=True)
     return expected

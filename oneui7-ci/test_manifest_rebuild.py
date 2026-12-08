@@ -1,7 +1,8 @@
-import io, os, stat, tarfile, tempfile, unittest
+import io, os, stat, tarfile, tempfile, unittest, subprocess
+from unittest.mock import patch
 from pathlib import Path
 from legacy_inventory import inventory
-from manifest_rebuild import stage_with_manifest, expected_inventory, write_tar
+from manifest_rebuild import stage_with_manifest, expected_inventory, write_tar, rebuild_from_manifest
 
 class ManifestTests(unittest.TestCase):
     def test_roundtrip_tar_preserves_source_metadata(self):
@@ -17,5 +18,22 @@ class ManifestTests(unittest.TestCase):
                 a=t.getmember('data'); self.assertEqual(a.mode,0o751); self.assertEqual(a.pax_headers['SCHILY.xattr.user.binary'].encode('utf-8','surrogateescape'),b'\x00\xff\x01'); self.assertEqual(t.extractfile(a).read(),b'changed'); self.assertEqual(t.getmember('link').linkname,'data'); self.assertEqual(t.getmember('sym').linkname,'data'); self.assertNotIn('optional',t.getnames())
             (dst/'new').touch()
             with self.assertRaisesRegex(RuntimeError,'Unexpected new inode'): expected_inventory(dst,orig)
+
+    def test_mkfs_source_has_resolvable_filename_and_cleanup(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d); tree=root/'tree'; tree.mkdir(); (tree/'data').write_bytes(b'test')
+            expected=inventory(tree); image=root/'out.img'; seen=[]
+            def fake_mkfs(cmd, **kw):
+                self.assertEqual(cmd[0],'mkfs.erofs'); self.assertTrue(kw['check'])
+                source=Path(cmd[-1]); self.assertTrue(source.resolve(strict=True).is_file()); seen.append(source)
+                with tarfile.open(source) as t: self.assertEqual(t.extractfile('data').read(),b'test')
+            with patch('manifest_rebuild.subprocess.run',side_effect=fake_mkfs):
+                self.assertEqual(rebuild_from_manifest(tree,expected,image),expected)
+            self.assertFalse(seen[0].exists())
+            def fail_mkfs(cmd, **kw):
+                seen.append(Path(cmd[-1])); raise subprocess.CalledProcessError(1,cmd)
+            with patch('manifest_rebuild.subprocess.run',side_effect=fail_mkfs):
+                with self.assertRaises(subprocess.CalledProcessError): rebuild_from_manifest(tree,expected,image)
+            self.assertFalse(seen[-1].exists())
 
 if __name__=='__main__': unittest.main()
