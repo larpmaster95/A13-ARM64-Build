@@ -65,7 +65,7 @@ def main():
         oldhash={n:sha(parts/(n+'.img')) for n in NAMES}
         for n in NAMES:require(footer_descriptor(parts/(n+'.img'),n)==idx['vbmeta'][(1,n)],'Original descriptor mismatch: '+n)
         rep['product_global_abi']=check_product(parts/'product.img',work)
-        fixed=work/'odm.fs.img';rep['odm_edit']=patch(parts/'odm.img',fixed);run('e2fsck','-fn',fixed)
+        fixed=work/'odm.img';rep['odm_edit']=patch(parts/'odm.img',fixed);run('e2fsck','-fn',fixed)
         # Preserve the original ODM allocation. AVB uses a fresh developer key because
         # the private key from the original build was deleted. Never disable verity.
         require(sizes['odm']==PART_SIZE,'Original ODM allocation changed');old=idx['vbmeta'][(1,'odm')];require(u64(old,4)==FS_SIZE,'Unexpected original ODM filesystem size')
