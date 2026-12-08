@@ -1,0 +1,23 @@
+import tempfile, unittest, struct
+from pathlib import Path
+from abi_integration import rewrite, properties, TARGET, adapt
+
+class Tests(unittest.TestCase):
+ def test_restore(self):
+  src=b'# donor\nro.system.product.cpu.abilist=arm64-v8a,armeabi-v7a,armeabi\nro.build.version.sdk=35\n'
+  dst=rewrite(src,TARGET);self.assertEqual({k:properties(dst)[k] for k in TARGET},TARGET);self.assertEqual(properties(dst)['ro.build.version.sdk'],'35')
+ def test_duplicate(self):
+  dst=rewrite(b'ro.zygote=zygote32\nro.zygote=zygote32\n',TARGET);self.assertEqual(dst.count(b'ro.zygote='),1);self.assertEqual(properties(dst)['ro.zygote'],'zygote64_32')
+ def test_idempotent(self):
+  dst=rewrite(b'',TARGET);self.assertEqual(rewrite(dst,TARGET),dst)
+ def test_product(self):
+  with tempfile.TemporaryDirectory() as t:
+   p=Path(t)/'etc';p.mkdir();(p/'build.prop').write_text('ro.product.product.device=a13x\n');adapt(Path(t),'product');self.assertEqual(properties((p/'build.prop').read_bytes())['ro.product.product.device'],'a13x')
+ def test_system(self):
+  with tempfile.TemporaryDirectory() as t:
+   p=Path(t)/'system';(p/'bin').mkdir(parents=True);(p/'etc/init/hw').mkdir(parents=True);(p/'build.prop').write_text('ro.build.version.sdk=35\n')
+   for name,cls,m in [('app_process64',2,183),('app_process32',1,40)]:
+    h=bytearray(64);h[:4]=b'\x7fELF';h[4:6]=bytes([cls,1]);struct.pack_into('<H',h,18,m);(p/'bin'/name).write_bytes(h)
+   (p/'etc/init/hw/init.zygote64_32.rc').write_text('service zygote /system/bin/app_process64 -Xzygote\nservice zygote_secondary /system/bin/app_process32 -Xzygote\n');adapt(Path(t),'system');self.assertEqual(properties((p/'build.prop').read_bytes())['ro.product.cpu.abilist64'],'arm64-v8a')
+   (p/'bin/app_process64').write_bytes(b'bad');self.assertRaises(RuntimeError,adapt,Path(t),'system')
+if __name__=='__main__':unittest.main()

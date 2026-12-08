@@ -6,6 +6,9 @@ from legacy_inventory import inventory, features
 from verified_copy import verify_roundtrip
 from manifest_rebuild import stage_with_manifest, rebuild_from_manifest
 from device_identity import change_product_tree
+from abi_integration import adapt as adapt_abi
+from usb_restore import restore as restore_usb
+from odm_patch import patch as patch_odm
 from boot_image import parse_boot
 P=pathlib.Path
 E=json.loads((ROOT/'expected-stage.json').read_text())
@@ -40,17 +43,21 @@ def build(src,dst,n,base,work):
   identity=None
   if n=='product':
    with mount(base/'vendor.img',t/'vendor','ext4') as vm:identity=change_product_tree(staging,vm)
+  abi=adapt_abi(staging,n) if n in ('system','product') else None
+  usb=restore_usb(staging) if n=='system' else None
   network=None
   if n=='system':network=apply_network(staging,t,work/'networking',original)
   expected=rebuild_from_manifest(staging,original,dst,report=work/'metadata-reports'/f'{n}-roundtrip.json')
- return {**info(dst),'removed':deleted,'identity':identity,'verified_entries':len(expected),'networking':network}
+ return {**info(dst),'removed':deleted,'identity':identity,'abi':abi,'usb':usb,'verified_entries':len(expected),'networking':network}
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--inputs',type=P,required=True);p.add_argument('--out',type=P,required=True);a=p.parse_args();root=a.inputs.resolve();out=a.out.resolve();out.mkdir(exist_ok=False)
  load_patch()
  for n in NAMES:
   e=E['donor_images' if n in ('system','product','system_ext') else 'base_images'][n];verify(root/(n+'.img'),e['bytes'],e['sha256'])
- for n in ('vendor','odm'):shutil.copyfile(root/(n+'.img'),out/(n+'.img'))
+ shutil.copyfile(root/'vendor.img',out/'vendor.img')
+ odm_edit=patch_odm(root/'odm.img',out/'odm.img')
+ run('e2fsck','-fn',out/'odm.img')
  boot=ROOT/'boot-v08-OFFLINE-NOT-FLASHABLE.bin';verify(boot,BOOT['bytes'],BOOT['sha256']);parse_boot(boot.read_bytes());shutil.copyfile(boot,out/'boot.img')
  parts={}
  for n in ('system','product','system_ext'):
@@ -58,8 +65,8 @@ def main():
  for n in ('vendor','odm'):parts[n]=info(out/(n+'.img'))
  cap=capacity({n:x['bytes'] for n,x in parts.items()})
  # Same size allocation as the reused signer, checked before starting it.
- signed={n:aligned(x['bytes']+x['bytes']//25+4*1024**2,4096) if n!='odm' else x['bytes'] for n,x in parts.items()}
+ signed={n:aligned(x['bytes']+x['bytes']//25+4*1024**2,4096) if n!='odm' else 4349952 for n,x in parts.items()}
  signed_cap=capacity(signed)
- report={'full_content_verified':True,'networking_overlay_applied':bool(parts['system']['networking']),'networking_runtime_validated':False,'storage_runtime_validated':False,'device_trust_validated':False,'partitions':parts,'boot':info(out/'boot.img'),'allocated_before_signing':cap,'estimated_signed_aligned_allocation':signed_cap}
+ report={'full_content_verified':True,'networking_overlay_applied':bool(parts['system']['networking']),'networking_runtime_validated':False,'storage_runtime_validated':False,'device_trust_validated':False,'odm_abi_edit':odm_edit,'partitions':parts,'boot':info(out/'boot.img'),'allocated_before_signing':cap,'estimated_signed_aligned_allocation':signed_cap}
  (out/'candidate-report.json').write_text(json.dumps(report,indent=2)+'\n')
 if __name__=='__main__':main()

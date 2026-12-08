@@ -3,7 +3,7 @@
 import argparse, hashlib, json, os, pathlib, shutil, struct, subprocess, tarfile, tempfile
 from alpha62_super import ROOT, NAMES, GROUP, SUPER, ALIGN, verify, capacity, tool, rp, inspect_dump, aligned, log, require, copyhash
 I=ROOT/'alpha64-inputs'
-CHANGED=('system','product','system_ext','vendor')
+CHANGED=('system','product','system_ext','vendor','odm')
 
 def u32(b,o): return struct.unpack_from('>I',b,o)[0]
 def u64(b,o): return struct.unpack_from('>Q',b,o)[0]
@@ -93,7 +93,8 @@ def main():
             if n in CHANGED:
                 log('Signing '+n); old=stock_index[(1,n)]; salt=old[164+u32(old,88):164+u32(old,88)+u32(old,92)].hex()
                 # Generous 4% reserve covers SHA256 tree, 2-root FEC, footer and metadata.
-                size=aligned(oldsize+oldsize//25+4*1024**2,4096)
+                size=4349952 if n=='odm' else aligned(oldsize+oldsize//25+4*1024**2,4096)
+                if n=='odm':require(oldsize==4194304,'Wrong unsigned ODM filesystem size')
                 meta=work/(n+'.vbmeta'); args=['add_hashtree_footer','--image',rp(path),'--partition_name',n,'--partition_size',str(size),'--hash_algorithm','sha256','--block_size','4096','--salt',salt,'--output_vbmeta_image',rp(meta),*sign]
                 if not fec:args+=['--do_not_generate_fec']
                 avb(*args); avb('verify_image','--image',rp(path),'--key',rp(key))
