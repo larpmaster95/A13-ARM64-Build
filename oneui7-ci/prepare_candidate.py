@@ -3,6 +3,7 @@
 import argparse, contextlib, hashlib, json, os, pathlib, shutil, stat, subprocess, tempfile, zipfile
 from alpha62_super import ROOT, NAMES, capacity, require, verify, aligned
 from legacy_inventory import inventory, features
+from verified_copy import copy_verified, verify_roundtrip
 from device_identity import change_product_tree
 from boot_image import parse_boot
 P=pathlib.Path
@@ -29,7 +30,7 @@ def build(src,dst,n,base,work):
  with tempfile.TemporaryDirectory(dir=work,prefix=n+'-') as tmp:
   t=P(tmp); staging=t/'tree'; outmount=t/'outmount'
   with mount(src,t/'srcmount','erofs') as m:
-   before=inventory(m);run('cp','-a','--preserve=all',m,staging);require(inventory(staging)==before,'Metadata not preserved by staging copy')
+   copy_verified(m, staging, work/'metadata-reports'/f'{n}-copy.json')
   deleted=[]
   for rel in REMOVE[n]:
    p=inside(staging,rel)
@@ -42,7 +43,7 @@ def build(src,dst,n,base,work):
   if n=='system':network=apply_network(staging,t,work/'networking')
   expected=inventory(staging)
   run('mkfs.erofs','-zlz4hc,12','-C4096',dst,staging);features(dst);run('fsck.erofs',dst)
-  with mount(dst,outmount,'erofs') as m:require(inventory(m)==expected,'Rebuilt content/metadata mismatch: '+n)
+  with mount(dst,outmount,'erofs') as m:verify_roundtrip(expected, m, work/'metadata-reports'/f'{n}-roundtrip.json')
  return {**info(dst),'removed':deleted,'identity':identity,'verified_entries':len(expected),'networking':network}
 
 def main():

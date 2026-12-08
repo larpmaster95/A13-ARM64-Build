@@ -100,9 +100,10 @@ def apply_network(tree,work,reportdir):
  fs=fs_kind(payload);print('Donor tethering payload:',fs,flush=True)
  # Stage payload and check all supplied files against the actual donor.
  from legacy_inventory import inventory
+ from verified_copy import copy_verified, verify_roundtrip
  atree=work/'apex-tree'
  with mount_image(payload,work/'apex-mount',fs) as m:
-  before=inventory(m);run('cp','-a','--preserve=all',m,atree);require(inventory(atree)==before,'APEX extraction metadata mismatch')
+  copy_verified(m, atree, reportdir/'apex-copy.json')
  try:deps=check_dependencies(files,sys,atree,reportdir)
  except Exception:raise
  # Keep donor Android 15 trigger, capabilities, and failure behavior. Its
@@ -116,7 +117,7 @@ def apply_network(tree,work,reportdir):
  run('mkfs.erofs','-zlz4hc,12','-C4096',rebuilt,atree)
  from legacy_inventory import features
  features(rebuilt);run('fsck.erofs',rebuilt)
- with mount_image(rebuilt,work/'check-mount','erofs') as m:require(inventory(m)==expected,'APEX roundtrip mismatch')
+ with mount_image(rebuilt,work/'check-mount','erofs') as m:verify_roundtrip(expected, m, reportdir/'apex-roundtrip.json')
  # Preserve the donor APEX key name from its signed metadata, where present.
  meta=work/'old-avb.txt';tool(['avbtool','info_image','--image',rp(payload)],meta)
  txt=meta.read_text();keyname=re.search(r"Prop: apex\.key -> '([^']+)'",txt)
