@@ -1,4 +1,4 @@
-name: A13 One UI 7 A15BOOT CI (NEW)
+name: A13 One UI 7 A15BOOT CI (EROFS 1.8.10)
 on:
   workflow_dispatch:
     inputs:
@@ -26,6 +26,10 @@ jobs:
           d0a649ee108bbb93fe7eef51ac346aeb3b5f8346f36bf8ccecdbc9c0ac6a0f9d  oneui7-ci/network_merge.py
           94f4e08e8ac981eb2bff4089532c10483c7acff76f462fc25696d486c841cb55  oneui7-ci/prepare_candidate.py
           0aba7d720b9c838e7567ab757a4c5f0fcf3e7dab7def8f04df2d168abcbc9f10  oneui7-ci/a15_boot.zip
+          e9e828e51794e1575a5d844695cc08e18ab7be99ffc3233460f7a18e13e28e94  oneui7-ci/install-erofs.sh
+          bd41da3d2d947003221ca426cbdef4a7ee2a34249a8877573357ebe584c11337  oneui7-ci/manifest_rebuild.py
+          831099e7de6dd171e24d2516f4ba48c89c19c34ffe7d93aa656648e3d7aa0f2d  oneui7-ci/manifest_smoke.py
+          f4b81726d073946ec4b518b1c26e7e5c632e64aabb684996302da66dbcdd15d4  oneui7-ci/test_manifest_rebuild.py
           EOF
           echo "A15BOOT revision verified"
       - name: Check input release before expensive work
@@ -48,6 +52,7 @@ jobs:
           sudo rm -rf -- /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/lib/android
           sudo apt-get update
           sudo apt-get install -y erofs-utils e2fsprogs apksigner aapt zipalign openssl binutils
+          bash oneui7-ci/install-erofs.sh
           sudo apt-get clean
           sudo modprobe erofs
           sudo python3 -u oneui7-ci/manifest_smoke.py
