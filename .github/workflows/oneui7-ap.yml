@@ -41,6 +41,7 @@ jobs:
           sudo modprobe erofs
           sudo python3 -u oneui7-ci/manifest_smoke.py
           docker build -t a13-alpha62-tools:local oneui7-ci/alpha64-tools
+          sudo python3 -u oneui7-ci/network_merge.py --smoke
           python3 -u oneui7-ci/alpha64_sign.py --self-test
           python3 -u oneui7-ci/alpha64_smoke.py
           df -h .
@@ -50,14 +51,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.input_tag }}
         run: python3 -u oneui7-ci/assets.py fetch --repo "$GITHUB_REPOSITORY" --tag "$TAG" --out oneui7-ci/input
-      - name: Merge supplied legacy-BPF patch, trim apps and rebuild
-        env:
-          A13_APEX_PAYLOAD_KEY: ${{ secrets.A13_APEX_PAYLOAD_KEY }}
-          A13_APEX_CONTAINER_KEY: ${{ secrets.A13_APEX_CONTAINER_KEY }}
-          A13_APEX_CONTAINER_CERT: ${{ secrets.A13_APEX_CONTAINER_CERT }}
+      - name: Merge a15_boot networking patch, trim apps and rebuild
         run: |
           set -euo pipefail
-          sudo --preserve-env=A13_APEX_PAYLOAD_KEY,A13_APEX_CONTAINER_KEY,A13_APEX_CONTAINER_CERT python3 -u oneui7-ci/prepare_candidate.py --inputs oneui7-ci/input --out oneui7-ci/candidate
+          sudo python3 -u oneui7-ci/prepare_candidate.py --inputs oneui7-ci/input --out oneui7-ci/candidate
           sudo chown -R "$(id -u):$(id -g)" oneui7-ci/candidate
           rm -rf oneui7-ci/input
       - name: Sign partitions and build Odin AP tar
