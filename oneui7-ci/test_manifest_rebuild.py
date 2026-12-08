@@ -19,37 +19,53 @@ class ManifestTests(unittest.TestCase):
             (dst/'new').touch()
             with self.assertRaisesRegex(RuntimeError,'Unexpected new inode'): expected_inventory(dst,orig)
 
-    def test_mkfs_source_has_resolvable_filename_and_cleanup(self):
+    def test_named_archive_and_cleanup(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d); tree=root/'tree'; tree.mkdir(); (tree/'data').write_bytes(b'test')
             expected=inventory(tree); image=root/'out.img'; seen=[]
-            def fake_mkfs(cmd, **kw):
-                self.assertTrue(kw['check'])
-                if cmd[0]=='fsck.erofs': return
+            def fake(cmd):
                 self.assertEqual(cmd[0],'mkfs.erofs')
                 source=Path(cmd[-1]); self.assertTrue(source.resolve(strict=True).is_file()); seen.append(source)
                 with tarfile.open(source) as t: self.assertEqual(t.extractfile('data').read(),b'test')
-            with patch('manifest_rebuild.subprocess.run',side_effect=fake_mkfs), patch('manifest_rebuild.features'):
-                self.assertEqual(rebuild_from_manifest(tree,expected,image),expected)
+                Path(cmd[-2]).write_bytes(b'candidate')
+            with patch('manifest_rebuild.run_checked',side_effect=fake), patch('manifest_rebuild.validate_image') as validator:
+                self.assertEqual(rebuild_from_manifest(tree,expected,image,profiles=('direct',)),expected)
+                validator.assert_called_once()
             self.assertFalse(seen[0].exists())
-            def fail_mkfs(cmd, **kw):
-                seen.append(Path(cmd[-1])); raise subprocess.CalledProcessError(1,cmd)
-            with patch('manifest_rebuild.subprocess.run',side_effect=fail_mkfs):
-                with self.assertRaises(subprocess.CalledProcessError): rebuild_from_manifest(tree,expected,image)
-            self.assertFalse(seen[-1].exists())
 
-    def test_fsck_failure_retries_legacy_on_same_archive(self):
+    def test_kernel_read_error_retries_after_successful_fsck(self):
+        import errno
         with tempfile.TemporaryDirectory() as d:
             root=Path(d); tree=root/'tree'; tree.mkdir(); (tree/'data').write_bytes(b'test')
-            expected=inventory(tree); image=root/'out.img'; calls=[]
-            def fake(cmd, **kw):
-                calls.append(cmd)
-                if cmd[0]=='mkfs.erofs':
-                    image.write_bytes(b'candidate')
-                elif len(calls)==2:
-                    raise subprocess.CalledProcessError(1,cmd)
-            with patch('manifest_rebuild.subprocess.run',side_effect=fake), patch('manifest_rebuild.features'):
-                self.assertEqual(rebuild_from_manifest(tree,expected,image),expected)
-            self.assertEqual(calls[0][-1],calls[2][-1]); self.assertIn('-Elegacy-compress',calls[2]); self.assertEqual(len(calls),4)
+            expected=inventory(tree); image=root/'out.img'; builds=[]; checks=[]
+            def fake(cmd):
+                builds.append(cmd); Path(cmd[-2]).write_bytes(b'candidate')
+            def validate(path, expected, mountpoint, report):
+                checks.append(report.name)
+                if len(checks)==1: raise OSError(errno.EUCLEAN,'Structure needs cleaning')
+            with patch('manifest_rebuild.run_checked',side_effect=fake), patch('manifest_rebuild.validate_image',side_effect=validate):
+                self.assertEqual(rebuild_from_manifest(tree,expected,image,profiles=('direct','two-stage')),expected)
+            self.assertEqual(len(builds),3)
+            self.assertIn('--clean=data',builds[-1]); self.assertEqual(len(checks),3)
+            self.assertTrue(image.exists())
+
+    def test_all_fail_no_output(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d); tree=root/'tree'; tree.mkdir(); (tree/'data').write_bytes(b'test')
+            expected=inventory(tree); image=root/'out.img'
+            def fake(cmd): Path(cmd[-2]).write_bytes(b'candidate')
+            with patch('manifest_rebuild.run_checked',side_effect=fake), patch('manifest_rebuild.validate_image',side_effect=RuntimeError('bad metadata')):
+                with self.assertRaisesRegex(RuntimeError,'All EROFS encoding profiles failed'):
+                    rebuild_from_manifest(tree,expected,image)
+            self.assertFalse(image.exists())
+
+    def test_validate_unmounts_on_read_failure(self):
+        from manifest_rebuild import validate_image
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d); calls=[]
+            with patch('manifest_rebuild.features'), patch('manifest_rebuild.run_checked',side_effect=lambda args:calls.append(args)), patch('manifest_rebuild.verify_roundtrip',side_effect=OSError(117,'Structure needs cleaning')):
+                with self.assertRaises(OSError): validate_image(root/'img',{},root/'mount',root/'report')
+            self.assertEqual([c[0] for c in calls],['fsck.erofs','mount','umount'])
+            self.assertIn('--extract',calls[0])
 
 if __name__=='__main__': unittest.main()

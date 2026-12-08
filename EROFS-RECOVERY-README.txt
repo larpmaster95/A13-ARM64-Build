@@ -1,0 +1,3 @@
+Extract at repository root, overwrite existing files, commit and push. Start a NEW run of A13 One UI 7 A15BOOT CI (EROFS 1.8.10) using oneui7-inputs.
+The workflow compiles the pinned erofs-utils tag v1.8.10 and verifies both tools under sudo. It tests compact and legacy index images with a real mount before fetching firmware. If the default encoding fails structural checks, it retries the same tar using full legacy indexes. Original feature, fsck, full content and metadata roundtrip checks remain required.
+No firmware uploads or kernel rebuild needed. The specific corruption could not be reproduced locally because the actual system image and EROFS tools are unavailable; Python regression tests use mocked mkfs/fsck calls. No completed AP or boot test.

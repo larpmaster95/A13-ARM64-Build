@@ -21,7 +21,11 @@ def inventory(root):
         st=path.lstat(); m=st.st_mode
         item={'mode':m,'uid':st.st_uid,'gid':st.st_gid,'xattrs':{n:os.getxattr(path,n,follow_symlinks=False).hex() for n in sorted(os.listxattr(path,follow_symlinks=False))}}
         if stat.S_ISREG(m):
-            item.update(size=st.st_size,sha256=sha(path))
+            try:
+                digest=sha(path)
+            except OSError as exc:
+                raise OSError(exc.errno, f'EROFS file read failed: {rel}: {exc}', str(path)) from exc
+            item.update(size=st.st_size,sha256=digest)
             bytes_read+=st.st_size
         elif stat.S_ISLNK(m): item['target']=os.readlink(path)
         elif stat.S_ISCHR(m) or stat.S_ISBLK(m): item['rdev']=st.st_rdev

@@ -1,0 +1,13 @@
+One UI 7 A15BOOT full-read recovery (EROFS 1.9.4)
+Extract into repository root, replacing files; commit and push. Start a NEW run of
+A13 One UI 7 A15BOOT CI (full-read recovery 1.9.4), same oneui7-inputs tag.
+The workflow keeps the existing private release inputs and a15_boot integration.
+It verifies an image by full fsck extraction, read-only kernel mount and exact
+file hashes, ownership, modes, SELinux xattrs and hardlink comparison before
+accepting any compression profile. It retries the same manifest with full-data
+rebuild and alternative encoding when mounted reads fail. Plain fallback still
+must pass the original signed super capacity gate. No verification is disabled.
+Local tests: 14 Python tests passed (including simulated EUCLEAN and cleanup).
+Actual mkfs/mount and full firmware test must run in CI: local environment lacks
+EROFS tools and mount privileges. This is a source update, not an AP or a claim
+that the phone boots. Do not flash any incomplete output.

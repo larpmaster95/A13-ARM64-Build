@@ -4,7 +4,7 @@ The caller must compare the mounted output to the returned expected inventory.
 import os, stat, subprocess, tarfile, tempfile
 from pathlib import Path
 from legacy_inventory import inventory, features
-from verified_copy import report_diff, METADATA
+from verified_copy import report_diff, METADATA, verify_roundtrip
 
 
 def stage_with_manifest(source, target, report):
@@ -61,29 +61,65 @@ def write_tar(root, expected, fileobj):
             tar.addfile(t)
 
 
-def rebuild_from_manifest(root, original, destination, profiles=((), ("-Elegacy-compress",))):
-    destination=Path(destination); expected=expected_inventory(root,original)
-    # EROFS 1.7.1 resolves SOURCE with realpath(). Anonymous TemporaryFile
-    # descriptors have no pathname, so use a named, closed, seekable archive.
-    # Keep it on the output filesystem and clean it even if mkfs fails.
+# Every fallback must pass real kernel reads, not merely fsck's metadata walk.
+PROFILES = ('direct', 'two-stage', 'full-index', 'plain')
+COMPRESS = ['-zlz4hc,12', '-C4096', '--workers=1']
+
+
+def run_checked(args):
+    cmd = [str(x) for x in args]
+    print('+', *cmd, flush=True)
+    subprocess.run(cmd, check=True)
+
+
+def validate_image(image, expected, mountpoint, report):
+    features(image)
+    run_checked(['fsck.erofs', '--extract', image])
+    mountpoint.mkdir(exist_ok=True)
+    run_checked(['mount', '-t', 'erofs', '-o', 'loop,ro,nosuid,nodev,noexec', image, mountpoint])
+    try:
+        verify_roundtrip(expected, mountpoint, report)
+    finally:
+        # An unmount failure is fatal, not an encoding retry: do not unlink a mounted image.
+        try:
+            run_checked(['umount', mountpoint])
+        except subprocess.CalledProcessError as exc:
+            raise SystemExit('EROFS unmount failed; aborting rather than retrying') from exc
+
+
+def rebuild_from_manifest(root, original, destination, *, report=None, profiles=PROFILES):
+    destination=Path(destination).resolve(); expected=expected_inventory(root,original)
+    report=Path(report) if report else destination.with_suffix('.roundtrip.json')
+    errors=[]
     with tempfile.TemporaryDirectory(dir=destination.parent,prefix='erofs-tar-') as tmp:
-        archive=Path(tmp)/'source.tar'
+        tmp=Path(tmp); archive=tmp/'source.tar'; plain=tmp/'plain.img'; mountpoint=tmp/'mount'
         with archive.open('wb') as f:
             write_tar(root,expected,f)
-        # Reuse the same exact manifest TAR for a second encoding if needed.
-        # Never accept a candidate solely because mkfs returned success.
-        for i, profile in enumerate(profiles):
+        for profile in profiles:
             destination.unlink(missing_ok=True)
-            cmd=['mkfs.erofs','--tar=f','-zlz4hc,12','-C4096',*profile,str(destination),str(archive.resolve())]
-            print('+', *cmd,flush=True)
             try:
-                subprocess.run(cmd,check=True)
-                features(destination)
-                subprocess.run(['fsck.erofs',str(destination)],check=True)
-                print('EROFS structural check passed: '+ (' '.join(profile) or 'default compact indexes'),flush=True)
-                break
-            except (subprocess.CalledProcessError, ValueError) as e:
+                if profile == 'two-stage':
+                    # First build a plain metadata-preserving image, then compress using
+                    # full-data EROFS rebuild mode (not the TAR compression path).
+                    run_checked(['mkfs.erofs','--tar=f','--workers=1',plain,archive])
+                    validate_image(plain,expected,mountpoint,report.with_name(report.stem+'-intermediate.json'))
+                    run_checked(['mkfs.erofs','--clean=data',*COMPRESS,destination,plain])
+                elif profile == 'direct':
+                    run_checked(['mkfs.erofs','--tar=f',*COMPRESS,destination,archive])
+                elif profile == 'full-index':
+                    # v1.9.4 keeps zero padding even with full indexes; older releases did not.
+                    run_checked(['mkfs.erofs','--tar=f',*COMPRESS,'-Elegacy-compress',destination,archive])
+                elif profile == 'plain':
+                    run_checked(['mkfs.erofs','--tar=f','--workers=1',destination,archive])
+                else:
+                    raise ValueError('Unknown encoding '+profile)
+                validate_image(destination,expected,mountpoint,report.with_name(report.stem+'-'+profile+'.json'))
+                print(f'EROFS FULL ROUNDTRIP PASSED: {profile}; {destination.stat().st_size} bytes',flush=True)
+                return expected
+            except (subprocess.CalledProcessError, OSError, ValueError, RuntimeError) as e:
+                errors.append(f'{profile}: {e}')
+                print('EROFS encoding rejected (including kernel read/metadata errors): '+errors[-1],flush=True)
                 destination.unlink(missing_ok=True)
-                if i == len(profiles)-1: raise
-                print(f'EROFS encoding rejected ({e}); retrying the same archive with full legacy indexes',flush=True)
-    return expected
+            finally:
+                plain.unlink(missing_ok=True)
+    raise RuntimeError('All EROFS encoding profiles failed: '+'; '.join(errors))
