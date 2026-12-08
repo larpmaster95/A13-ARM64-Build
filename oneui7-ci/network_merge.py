@@ -100,10 +100,11 @@ def apply_network(tree,work,reportdir):
  fs=fs_kind(payload);print('Donor tethering payload:',fs,flush=True)
  # Stage payload and check all supplied files against the actual donor.
  from legacy_inventory import inventory
- from verified_copy import copy_verified, verify_roundtrip
+ from verified_copy import verify_roundtrip
+ from manifest_rebuild import stage_with_manifest, rebuild_from_manifest
  atree=work/'apex-tree'
  with mount_image(payload,work/'apex-mount',fs) as m:
-  copy_verified(m, atree, reportdir/'apex-copy.json')
+  original=stage_with_manifest(m, atree, reportdir/'apex-copy.json')
  try:deps=check_dependencies(files,sys,atree,reportdir)
  except Exception:raise
  # Keep donor Android 15 trigger, capabilities, and failure behavior. Its
@@ -111,10 +112,9 @@ def apply_network(tree,work,reportdir):
  for rel in SYSTEM[:2]:replace(sys,rel,files[rel])
  require('on load_bpf_programs' in (sys/'etc/init/netbpfload.rc').read_text(),'Missing donor Android 15 init trigger')
  for rel in PAYLOAD:replace(atree,rel,files[AP+rel])
- expected=inventory(atree)
  rebuilt=work/'payload.img'
  # New EROFS payload with legacy 4 KiB clusters. No filesystem extraction to NTFS.
- run('mkfs.erofs','-zlz4hc,12','-C4096',rebuilt,atree)
+ expected=rebuild_from_manifest(atree,original,rebuilt)
  from legacy_inventory import features
  features(rebuilt);run('fsck.erofs',rebuilt)
  with mount_image(rebuilt,work/'check-mount','erofs') as m:verify_roundtrip(expected, m, reportdir/'apex-roundtrip.json')

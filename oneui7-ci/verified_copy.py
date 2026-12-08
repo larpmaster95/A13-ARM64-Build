@@ -30,6 +30,8 @@ def report_diff(expected, actual, report, phase, errors=None):
     print(f'{phase}: {len(diff)} differing entries; report: {report}', flush=True)
     for item in diff[:15]:
         print(f"  {item['path']}: {', '.join(item['fields'])}", flush=True)
+        for k in item['fields']:
+            print('    '+k+': '+repr((item['expected'] or {}).get(k))+' -> '+repr((item['actual'] or {}).get(k)),flush=True)
     return diff
 
 
