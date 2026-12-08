@@ -28,6 +28,7 @@ jobs:
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' > /tmp/oneui7-assets
           grep -Fxq oneui7-inputs.json /tmp/oneui7-assets
           python3 -u oneui7-ci/network_merge.py
+          python3 -u oneui7-ci/test_verified_copy.py
       - name: Reclaim disk and install Linux image tools
         run: |
           set -euo pipefail
@@ -74,7 +75,9 @@ jobs:
       - name: Make build reports readable
         if: always()
         run: |
-          if [ -d oneui7-ci/candidate/networking ]; then sudo chown -R "$(id -u):$(id -g)" oneui7-ci/candidate/networking; fi
+          for d in oneui7-ci/candidate/networking oneui7-ci/candidate/metadata-reports; do
+            if [ -d "$d" ]; then sudo chown -R "$(id -u):$(id -g)" "$d"; fi
+          done
       - name: Upload build provenance
         if: always()
         uses: actions/upload-artifact@v4
@@ -83,6 +86,7 @@ jobs:
           path: |
             oneui7-ci/candidate/candidate-report.json
             oneui7-ci/candidate/networking/*.json
+            oneui7-ci/candidate/metadata-reports/*.json
             oneui7-ci/OneUI7-output/*.json
             oneui7-ci/OneUI7-output/*.txt
             oneui7-ci/OneUI7-output/developer-avb-public.pem
