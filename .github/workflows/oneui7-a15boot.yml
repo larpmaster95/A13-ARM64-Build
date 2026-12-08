@@ -1,4 +1,4 @@
-name: A13 One UI 7 A15BOOT CI (full-read recovery 1.9.4)
+name: A13 One UI 7 A15BOOT CI (Alpha2 USB restoration)
 on:
   workflow_dispatch:
     inputs:
@@ -17,22 +17,29 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Verify A15BOOT revision before firmware download
+      - name: Verify USB restoration revision before firmware download
         run: |
           set -euo pipefail
           echo "A15BOOT revision: $GITHUB_SHA ($GITHUB_REF)"
           git rev-parse HEAD
           sha256sum -c <<'EOF'
           d0a649ee108bbb93fe7eef51ac346aeb3b5f8346f36bf8ccecdbc9c0ac6a0f9d  oneui7-ci/network_merge.py
-          3b7ae8d9fa1046d7e4d923351b56ad4a69dcb7e4c0a763ff7705846da4772e14  oneui7-ci/prepare_candidate.py
           0aba7d720b9c838e7567ab757a4c5f0fcf3e7dab7def8f04df2d168abcbc9f10  oneui7-ci/a15_boot.zip
           195e5b937f8b3a8922794ae58ff3d71725e9b7ccbed15abe0e56301a2e3c9e1f  oneui7-ci/install-erofs.sh
           511c601a6b8f374bfcace96b3995a1c3263c8d90231820082f30458050630e94  oneui7-ci/manifest_rebuild.py
           ba3d6515f263309b1f0427936fb019974a3da673a123b36ca791dc6c07e5cd60  oneui7-ci/manifest_smoke.py
           b95a9628b8d7b9c89571e9234cf6d10587e753e6aacaa57b02bfffac9ac554dc  oneui7-ci/test_manifest_rebuild.py
           23f827223b560291dfe7fe06dc214b92f29e5ec3d25ab1a9ac48f6633e1ce6a9  oneui7-ci/legacy_inventory.py
+          bf296201b32af9110fe664a25792808f109486ef3a21228a1b968a8d80b8719a  oneui7-ci/prepare_candidate.py
+          f1775eb675a401f6f273ebc401584e32b7cd77eb4051e6797c705e9b509078cd  oneui7-ci/abi_integration.py
+          0478f83a6d605fb7927185dac4b9ecd76f23867448b66080cbdf6585ef527eee  oneui7-ci/test_abi_integration.py
+          ede03a34464328606c559e3cf2fe0487a9afc2d5dbd93f07681e25509bdeda4b  oneui7-ci/usb_restore.py
+          0d73afce95250cfc7b44fd64895e3f0827be8f888283dfe591cb4b6223377df2  oneui7-ci/test_usb_restore.py
+          756882e61e7d1fe43386d935529be13d86761f7061ab5cc1d365b59836beb9c0  oneui7-ci/usb-reference/init.usb.configfs.rc
+          cf52bccbb276e2e62b3e9f524701b8c70643ff47c9e11774a60f82f118047d2f  oneui7-ci/odm_patch.py
+          3779689e6fcb89cb2c90bfb94d34fa0b9a9e7c6a5712b1fd3ae8c0755f215ad6  oneui7-ci/alpha64_sign.py
           EOF
-          echo "A15BOOT revision verified"
+          echo "Alpha2 USB restoration revision verified"
       - name: Check input release before expensive work
         env:
           GH_TOKEN: ${{ github.token }}
@@ -47,6 +54,8 @@ jobs:
           python3 -u oneui7-ci/test_verified_copy.py
           python3 -u oneui7-ci/test_manifest_rebuild.py
           python3 -u oneui7-ci/test_network_merge.py
+          python3 -u oneui7-ci/test_usb_restore.py
+          python3 -u oneui7-ci/test_abi_integration.py
       - name: Reclaim disk and install Linux image tools
         run: |
           set -euo pipefail
@@ -68,7 +77,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.input_tag }}
         run: python3 -u oneui7-ci/assets.py fetch --repo "$GITHUB_REPOSITORY" --tag "$TAG" --out oneui7-ci/input
-      - name: Merge a15_boot networking patch, trim apps and rebuild
+      - name: Restore Alpha2 USB config and ARM64 ABI, merge networking and rebuild
         run: |
           set -euo pipefail
           sudo python3 -u oneui7-ci/prepare_candidate.py --inputs oneui7-ci/input --out oneui7-ci/candidate
