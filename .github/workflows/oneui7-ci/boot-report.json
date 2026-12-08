@@ -1,0 +1,13 @@
+{
+  "status": "OFFLINE DRAFT ONLY",
+  "sha256": "f49d7df98b2732c6bc496ecd04b5a9c1d48c90da5a9fdae6fef46e80210003f7",
+  "bytes": 17479680,
+  "old_bytes": 17477632,
+  "kernel_sha256": "dc6b5c3979a834b845ba4abe35e87c27aff5714ac4f23d6ad4faeb4cbd684e7b",
+  "ramdisk_preserved": true,
+  "dtb_preserved": true,
+  "header_sha1_verified": true,
+  "device_trust_verified": false,
+  "partition_size_verified": false,
+  "runtime_verified": false
+}

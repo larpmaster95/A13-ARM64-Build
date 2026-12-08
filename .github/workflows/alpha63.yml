@@ -1,0 +1,71 @@
+name: A13 Alpha 6.3 - native integration candidate
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare runner and validate input configuration
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          set -euo pipefail
+          test "$PRIVATE" = true || { echo 'Private repository required'; exit 1; }
+          sudo rm -rf -- /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo apt-get update
+          sudo apt-get install -y e2fsprogs erofs-utils
+          sudo apt-get clean
+          sudo modprobe erofs
+          python3 -u alpha63_test.py
+          docker build -f alpha62-inputs/Dockerfile -t a13-alpha62-tools:local alpha62-inputs
+          python3 -u alpha62_smoke.py
+          df -h .
+      - name: Download completed Alpha 6.2 super (no recompression)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p alpha63-source
+          gh run download 47866633246 --repo "$GITHUB_REPOSITORY" --name alpha62-super-OFFLINE-NOT-FLASHABLE-47866633246 --dir alpha63-source
+          ls -lh alpha63-source
+      - name: Integrate native mount configuration and verify vold identity
+        run: |
+          set -euo pipefail
+          python3 -u alpha63_integrate.py --super alpha63-source/super-OFFLINE-NOT-FLASHABLE.sparse.img
+      - name: Upload integration report
+        if: always() && github.event.repository.private == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpha63-report-${{ github.run_id }}
+          path: |
+            Alpha63-output/*.json
+            Alpha63-output/*.txt
+            Alpha63-output/*.before
+            Alpha63-output/*.after
+            Alpha63-output/SHA256SUMS
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload offline native integration candidate
+        if: success()
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpha63-native-OFFLINE-NOT-FLASHABLE-${{ github.run_id }}
+          path: |
+            Alpha63-output/super-OFFLINE-NOT-FLASHABLE.sparse.img
+            Alpha63-output/boot-OFFLINE-NOT-FLASHABLE.bin
+            Alpha63-output/SHA256SUMS
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Link candidate
+        run: |
+          echo 'Offline candidate only. AVB, storage unlock, hardware support and native boot are not validated.' >> "$GITHUB_STEP_SUMMARY"
+          echo '[Download candidate](${{ steps.upload.outputs.artifact-url }})' >> "$GITHUB_STEP_SUMMARY"

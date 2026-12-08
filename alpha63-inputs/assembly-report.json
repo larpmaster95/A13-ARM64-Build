@@ -1,0 +1,37 @@
+{
+  "status": "OFFLINE SUPER ASSEMBLY VERIFIED - NOT FLASHABLE",
+  "avb_compatibility": "NOT established; stock signatures not changed",
+  "runtime_storage_unlock": "NOT validated",
+  "vendor_fstab": "NOT modified",
+  "full_file_hash_comparison_alpha6": false,
+  "partitions": {
+    "system": {
+      "bytes": 3189264384,
+      "sha256": "63660bc560a76104f6903b46a65337d6708259771cdabc285836f13f3ccc172f"
+    },
+    "odm": {
+      "bytes": 4349952,
+      "sha256": "36bbb19956b6da03340f8145ffdb7b2072d236c017a8581074dbada55239f544"
+    },
+    "product": {
+      "bytes": 1022857216,
+      "sha256": "e0457ae8c7e024bbf0ad40b98dbd93d1aef19bc1890349c3ef646050a2bda9ec"
+    },
+    "system_ext": {
+      "bytes": 192806912,
+      "sha256": "7e2c3f358749e6ee95c2a182dbd5d0294f696d697e5cffbcaa6ef1072582dcdf"
+    },
+    "vendor": {
+      "bytes": 725614592,
+      "sha256": "ac90358359af7bda504780582d5f46cd2b02d3da011772cf9c7fb626716a4b8d"
+    }
+  },
+  "group_max_bytes": 6773800960,
+  "super_bytes": 6777995264,
+  "metadata_slots": 2,
+  "aligned_allocation": 5136973824,
+  "roundtrip_verified": true,
+  "sparse_bytes": 4920527284,
+  "sparse_sha256": "32b0d22f6f132c5feca26f9e4e3357f71357fd0f9f0fb33f8df3623c41567898",
+  "remaining_group_bytes": 1636827136
+}
