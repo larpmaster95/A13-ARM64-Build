@@ -1,66 +1,84 @@
-"""Integrate the supplied legacy-BPF patch as a developer-signed experiment.
-Never modify verification settings. Fail on missing runtime libraries or bad images.
+"""Use the supplied intact legacy tethering APEX and matching platform overlay.
+No modifications to APEX signatures, SELinux policy, or verification switches.
 """
-import contextlib, hashlib, json, os, pathlib, re, shutil, stat, struct, subprocess, zipfile
-from alpha62_super import ROOT, require, aligned, rp, tool
+import contextlib, hashlib, io, json, os, pathlib, re, stat, struct, subprocess, tempfile, zipfile, copy
+from alpha62_super import ROOT, require, rp
 from alpha64_sign import avb
+from ext_reader import Ext4
 P=pathlib.Path
-PATCH=ROOT/'bpfloader-pach.zip'
-PREFIX='bpfloader-pach-Android-16/system/'
-AP='apex/com.android.tethering/apex_payload.img/'
-SYSTEM=('bin/bpfloader','lib64/libbpf_android.so','etc/init/netbpfload.rc')
-PAYLOAD=('bin/netbpfload','javalib/framework-connectivity.jar','javalib/service-connectivity.jar','lib64/libcom.android.tethering.dns_helper.so','lib64/libnetd_updatable.so','lib64/libnetworkstats.so','lib64/libservice-connectivity.so')
-
+PATCH=ROOT/'a15_boot.zip'
+SHA='0aba7d720b9c838e7567ab757a4c5f0fcf3e7dab7def8f04df2d168abcbc9f10'
+APEX='apex/com.android.tethering.apex'
+DONOR='apex/com.google.android.tethering_compressed.apex'
+SYSTEM=('bin/bpfloader','etc/init/netbpfload.rc','lib64/libbpf_android.so','lib64/libbpf_bcc.so','lib64/libbpf_minimal.so','lib64/libbrse.so','lib64/libnetd_updatable.so')
 def run(*a):
- print('+', *a,flush=True);subprocess.run(list(map(str,a)),check=True)
-def out(*a):return subprocess.check_output(list(map(str,a)),text=True)
+ print('+',*a,flush=True);subprocess.run(list(map(str,a)),check=True)
 def sha(b):return hashlib.sha256(b).hexdigest()
+def needed(p):return re.findall(r'\(NEEDED\).*?\[([^]]+)\]',subprocess.check_output(['readelf','-d',str(p)],text=True))
+def module_name(b):
+ # APEX manifest protobuf field 1 is the module name.
+ require(b[:1]==b'\x0a' and len(b)>2 and b[1]<128,'Unsupported APEX manifest encoding')
+ return b[2:2+b[1]].decode('ascii')
+def inner_apex(b):
+ with zipfile.ZipFile(io.BytesIO(b)) as z:
+  return z.read('original_apex') if 'original_apex' in z.namelist() else b
+
+def validate_apex(b):
+ with zipfile.ZipFile(io.BytesIO(b)) as z:
+  require(z.testzip() is None,'Corrupt patch APEX'); p=z.read('apex_payload.img'); k=z.read('apex_pubkey'); m=z.read('apex_manifest.pb')
+ require(p[-64:-60]==b'AVBf','APEX payload has no AVB footer'); off=struct.unpack_from('>Q',p,len(p)-44)[0]; h=p[off:off+256]
+ require(h[:4]==b'AVB0','Invalid payload vbmeta'); auth,aux=struct.unpack_from('>QQ',h,12); ko,kl=struct.unpack_from('>QQ',h,64)
+ require(ko+kl<=aux and p[off+256+auth+ko:off+256+auth+ko+kl]==k,'Payload public key mismatch')
+ require(b'APK Sig Block 42' in b[-65536:],'APK signing block missing')
+ return p,module_name(m)
+
 def load_patch(path=PATCH):
- require(sha(path.read_bytes())=='487633be2e66d2a8c1e5071bc5ec6374df24a766cc47dcf799cb5a677db0bff5','Unexpected patch revision')
+ require(sha(path.read_bytes())==SHA,'Unexpected a15_boot.zip revision')
  with zipfile.ZipFile(path) as z:
-  names=[x.filename for x in z.infolist() if not x.is_dir()]
-  wanted={PREFIX+n for n in SYSTEM}|{PREFIX+AP+n for n in PAYLOAD}
-  require(len(names)==len(set(names)), 'Duplicate patch paths')
-  require(set(names)==wanted|{'bpfloader-pach-Android-16/README.md'},'Unexpected patch files')
-  require(all(z.getinfo(n).file_size<32*1024**2 for n in wanted),'Unexpected patch size')
-  files={n[len(PREFIX):]:z.read(n) for n in wanted}
-  for n,b in files.items():
-   if n.endswith('.so') or '/bin/' in '/'+n:
-    require(b[:5]==b'\x7fELF\x02' and b[18:20]==b'\xb7\x00','Not ARM64: '+n)
-   if n.endswith('.jar'):
-    import io
-    with zipfile.ZipFile(io.BytesIO(b)) as j:require(j.testzip() is None,'Corrupt JAR: '+n)
- return files
+  files=[i.filename for i in z.infolist() if not i.is_dir()]
+  require(len(files)==len(set(files)) and set(files)=={'system/'+n for n in (*SYSTEM,APEX)},'Unexpected patch entries')
+  result={n:z.read('system/'+n) for n in (*SYSTEM,APEX)}
+ for n in SYSTEM:
+  if n.endswith('.so') or n.startswith('bin/'):
+   b=result[n];require(b[:5]==b'\x7fELF\x02' and b[18:20]==b'\xb7\x00','Not ARM64: '+n)
+ require(b'service bpfloader /system/bin/bpfloader' in result['etc/init/netbpfload.rc'],'Wrong init configuration')
+ p,m=validate_apex(result[APEX]);require(m=='com.android.tethering','Wrong patch module')
+ return result
 
-def replace(tree,rel,data):
- p=tree/rel;require(p.resolve()==p.absolute() and p.is_file() and not p.is_symlink(),'Missing/symlink donor file: '+rel)
- require(stat.S_ISREG(p.lstat().st_mode) and p.stat().st_nlink==1,'Unexpected file type/link count: '+rel)
- before=p.stat();attrs={n:os.getxattr(p,n) for n in os.listxattr(p)}
+def read_payload_files(payload):
+ result={}
+ with Ext4(payload) as fs:
+  for rel,node in fs.walk('/'):
+   if stat.S_ISREG(node['mode']) and rel.startswith(('lib/','lib64/','bin/')):
+    b=b''.join(fs.data(node))
+    if b[:4]==b'\x7fELF':result[rel]=b
+  require(b''.join(fs.data(fs.lookup('/apex_manifest.pb')))==zipfile.ZipFile(io.BytesIO(load_patch()[APEX])).read('apex_manifest.pb'),'Inner manifest mismatch')
+ return result
+
+def dependency_audit(files,payload_files,platform,apex,art,work):
+ missing={};details={}
+ for area,items in [('platform',files),('apex',payload_files)]:
+  for rel,b in items.items():
+   if b[:4]!=b'\x7fELF':continue
+   abi='lib64' if b[4]==2 else 'lib'; f=work/'elf-check';f.write_bytes(b);deps=needed(f);f.unlink()
+   available=set(platform[abi])|{'libc.so','libm.so','libdl.so'}
+   if area=='apex':available|=set(apex[abi])|set(art[abi])
+   name=area+'/'+rel;details[name]=deps
+   absent=sorted(set(deps)-available)
+   if absent:missing[name]=absent
+ return {'dependencies':details,'missing':missing}
+
+def replace(tree,rel,data,manifest,template=None):
+ p=tree/rel;require(p.resolve()==p.absolute(),'Symlink or escaping path: '+rel)
+ if p.exists():
+  require(p.is_file() and not p.is_symlink() and p.stat().st_nlink==1 and rel in manifest,'Unexpected existing inode: '+rel)
+ else:
+  require(template in manifest and p.parent.is_dir() and rel not in manifest,'No metadata template for new file: '+rel)
+  prior=copy.deepcopy(manifest[template]);require(stat.S_ISREG(prior['mode']) and not prior.get('hardlink_first'),'Invalid metadata template')
+  require(set(prior['xattrs'])=={'security.selinux'} and bytes.fromhex(prior['xattrs']['security.selinux']).rstrip(b'\0')in (b'u:object_r:system_file:s0',b'u:object_r:system_lib_file:s0'),'Unexpected library label; refusing new inode')
+  manifest[rel]=prior
  p.write_bytes(data)
- require((p.stat().st_uid,p.stat().st_gid,p.stat().st_mode)==(before.st_uid,before.st_gid,before.st_mode),'Metadata changed: '+rel)
- require({n:os.getxattr(p,n) for n in os.listxattr(p)}==attrs,'xattrs changed: '+rel)
  return p
-
-def needed(p):return re.findall(r'\(NEEDED\).*?\[([^]]+)\]',out('readelf','-d',p))
-
-def check_dependencies(files,platform,apex,work):
- # This is a name-presence check, not a linker/ABI guarantee. Core Bionic
- # libraries are provided by the donor's separately packaged runtime APEX.
- shared={'libc.so','libm.so','libdl.so'}
- platform_names={p.name for p in (platform/'lib64').iterdir() if p.is_file()}
- apex_names={p.name for p in (apex/'lib64').iterdir() if p.is_file()}
- details={}; missing={}
- for rel,data in sorted(files.items()):
-  if data[:4]!=b'\x7fELF':continue
-  name=work/('check-'+rel.rsplit('/',1)[-1]);name.write_bytes(data)
-  deps=needed(name);name.unlink()
-  available=platform_names|shared|(apex_names if rel.startswith(AP) else set())
-  details[rel]=deps
-  absent=sorted(set(deps)-available)
-  if absent:missing[rel]=absent
- (work/'dependency-report.json').write_text(json.dumps({'dependencies':details,'missing':missing,'namespace_and_symbol_compatibility':'unverified'},indent=2))
- require(not missing,'Unresolved patch DT_NEEDED entries: '+json.dumps(missing))
- return details
 
 @contextlib.contextmanager
 def mount_image(image,point,fs):
@@ -72,79 +90,51 @@ def fs_kind(p):
  with p.open('rb') as f:f.seek(1024);sb=f.read(128)
  if sb[:4]==b'\xe2\xe1\xf5\xe0':return 'erofs'
  if sb[56:58]==b'\x53\xef':return 'ext4'
- raise RuntimeError('Unsupported APEX payload filesystem')
+ raise RuntimeError('Unsupported APEX filesystem')
 
-def generate_keys(work):
- payload=work/'payload.pem'; container=work/'container.pem'; cert=work/'container.crt'; pk8=work/'container.pk8'
- # Separate APEX payload and APK container signing keys. CI may reuse privately supplied keys.
- for p,var,bits in ((payload,'A13_APEX_PAYLOAD_KEY',4096),(container,'A13_APEX_CONTAINER_KEY',2048)):
-  if os.environ.get(var):p.write_text(os.environ[var]+'\n')
-  else:run('openssl','genpkey','-algorithm','RSA','-pkeyopt',f'rsa_keygen_bits:{bits}','-out',p)
-  p.chmod(0o600)
- if os.environ.get('A13_APEX_CONTAINER_CERT'):cert.write_text(os.environ['A13_APEX_CONTAINER_CERT']+'\n')
- else:run('openssl','req','-new','-x509','-key',container,'-out',cert,'-days','3650','-subj','/CN=A13 experimental tethering APEX/')
- run('openssl','pkcs8','-topk8','-inform','PEM','-outform','DER','-in',container,'-out',pk8,'-nocrypt');pk8.chmod(0o600)
- pub=work/'apex_pubkey';avb('extract_public_key','--key',rp(payload),'--output',rp(pub))
- return payload,cert,pk8,pub
+def art_names(sys,work):
+ candidates=[p for p in (sys/'apex').iterdir() if p.is_file() and re.fullmatch(r'com\.(?:google\.)?android\.art(?:_compressed)?\.(?:apex|capex)',p.name)]
+ require(len(candidates)==1,'Expected exactly one ART APEX')
+ with zipfile.ZipFile(io.BytesIO(inner_apex(candidates[0].read_bytes()))) as z:
+  image=work/'art.img';image.write_bytes(z.read('apex_payload.img'))
+ try:
+  with mount_image(image,work/'art-mount',fs_kind(image)) as m:
+   return {abi:{p.name for p in (m/abi).iterdir() if p.is_file()} if (m/abi).is_dir() else set() for abi in ('lib','lib64')}
+ finally:image.unlink()
 
-def apply_network(tree,work,reportdir):
- files=load_patch(); reportdir.mkdir(exist_ok=True)
- sys=tree/'system'; dest=sys/'apex/com.google.android.tethering_compressed.apex'
- require(dest.is_file() and not dest.is_symlink(),'Expected donor compressed tethering APEX missing')
- with zipfile.ZipFile(dest) as z:
-  require('original_apex' in z.namelist(),'Expected compressed APEX wrapper');inner=work/'donor.apex';inner.write_bytes(z.read('original_apex'))
- run('apksigner','verify',inner)
- with zipfile.ZipFile(inner) as z:
-  payload=work/'old-payload.img';payload.write_bytes(z.read('apex_payload.img'))
-  require('apex_manifest.pb' in z.namelist() and 'apex_pubkey' in z.namelist(),'Invalid donor APEX')
- fs=fs_kind(payload);print('Donor tethering payload:',fs,flush=True)
- # Stage payload and check all supplied files against the actual donor.
- from legacy_inventory import inventory
- from verified_copy import verify_roundtrip
- from manifest_rebuild import stage_with_manifest, rebuild_from_manifest
- atree=work/'apex-tree'
- with mount_image(payload,work/'apex-mount',fs) as m:
-  original=stage_with_manifest(m, atree, reportdir/'apex-copy.json')
- try:deps=check_dependencies(files,sys,atree,reportdir)
- except Exception:raise
- # Keep donor Android 15 trigger, capabilities, and failure behavior. Its
- # init script already starts bpfloader via load_bpf_programs; do not remove it.
- for rel in SYSTEM[:2]:replace(sys,rel,files[rel])
- require('on load_bpf_programs' in (sys/'etc/init/netbpfload.rc').read_text(),'Missing donor Android 15 init trigger')
- for rel in PAYLOAD:replace(atree,rel,files[AP+rel])
- rebuilt=work/'payload.img'
- # New EROFS payload with legacy 4 KiB clusters. No filesystem extraction to NTFS.
- expected=rebuild_from_manifest(atree,original,rebuilt)
- from legacy_inventory import features
- features(rebuilt);run('fsck.erofs',rebuilt)
- with mount_image(rebuilt,work/'check-mount','erofs') as m:verify_roundtrip(expected, m, reportdir/'apex-roundtrip.json')
- # Preserve the donor APEX key name from its signed metadata, where present.
- meta=work/'old-avb.txt';tool(['avbtool','info_image','--image',rp(payload)],meta)
- txt=meta.read_text();keyname=re.search(r"Prop: apex\.key -> '([^']+)'",txt)
- require(keyname is not None,'Donor APEX key-name property missing')
- key,cert,pk8,pub=generate_keys(work)
- avb('add_hashtree_footer','--image',rp(rebuilt),'--partition_size',str(aligned(rebuilt.stat().st_size+rebuilt.stat().st_size//20+4*1024**2,4096)),'--partition_name','','--algorithm','SHA256_RSA4096','--key',rp(key),'--hash_algorithm','sha256','--do_not_generate_fec','--prop','apex.key:'+keyname.group(1))
- avb('verify_image','--image',rp(rebuilt),'--key',rp(key))
- # Keep donor package identity and protobuf manifest. Replace payload and key,
- # strip obsolete signature entries, align and sign the resulting regular APEX.
- unsigned=work/'unsigned.apex';aligned_apex=work/'aligned.apex';signed=work/'signed.apex'
- with zipfile.ZipFile(inner) as z,zipfile.ZipFile(unsigned,'w') as w:
-  for n in z.namelist():
-   if n.upper().startswith('META-INF/') or n in ('apex_payload.img','apex_pubkey'):continue
-   w.writestr(n,z.read(n),compress_type=zipfile.ZIP_STORED)
-  w.write(rebuilt,'apex_payload.img',compress_type=zipfile.ZIP_STORED);w.write(pub,'apex_pubkey',compress_type=zipfile.ZIP_STORED)
- run('zipalign','-f','4096',unsigned,aligned_apex)
- run('apksigner','sign','--key',pk8,'--cert',cert,'--min-sdk-version','35','--v1-signing-enabled','false','--v2-signing-enabled','true','--v3-signing-enabled','true','--v4-signing-enabled','false','--out',signed,aligned_apex)
- run('apksigner','verify','--min-sdk-version','35',signed);run('zipalign','-c','4096',signed)
- # A regular .apex file can retain the original filename (it ends in .apex).
- # Preserve existing inode metadata, including SELinux context.
- replace(sys,'apex/com.google.android.tethering_compressed.apex',signed.read_bytes())
- with zipfile.ZipFile(signed) as z,zipfile.ZipFile(inner) as original:
-  require(z.read('apex_manifest.pb')==original.read('apex_manifest.pb'),'APEX identity changed')
-  require(z.read('apex_pubkey')==pub.read_bytes(),'Wrong APEX public key')
- report={'patch_sha256':sha(PATCH.read_bytes()),'upstream_claim':'Android 15/16','patch_branch':'Android-16','files_applied':list(SYSTEM[:2])+list(PAYLOAD),'donor_init_rc_preserved':True,'dependencies':deps,'apex_signature_verified':True,'payload_signature_verified':True,'runtime_linker_compatibility':'not validated','device_trust':'not validated'}
- (reportdir/'networking-report.json').write_text(json.dumps(report,indent=2)+'\n')
- return report
+def apply_network(tree,work,reportdir,manifest):
+ files=load_patch();reportdir.mkdir(exist_ok=True);sys=tree/'system';dest=sys/DONOR
+ require(dest.is_file() and not dest.is_symlink(),'Expected donor tethering APEX missing')
+ with zipfile.ZipFile(io.BytesIO(inner_apex(dest.read_bytes()))) as z:old=module_name(z.read('apex_manifest.pb'))
+ data,mod=validate_apex(files[APEX]);require(old==mod,f'APEX module identity differs: donor={old}, patch={mod}')
+ signed=work/'legacy.apex';signed.write_bytes(files[APEX]);payload=work/'legacy-payload.img';payload.write_bytes(data)
+ run('apksigner','verify','--min-sdk-version','35',signed)
+ avb('verify_image','--image',rp(payload))
+ run('e2fsck','-fn',payload)
+ payload_files=read_payload_files(payload)
+ platform={abi:{p.name for p in (sys/abi).iterdir() if p.is_file()} for abi in ('lib','lib64')}
+ platform['lib64']|={P(n).name for n in SYSTEM if n.startswith('lib64/')}
+ apex={abi:{P(n).name for n in payload_files if n.startswith(abi+'/')} for abi in ('lib','lib64')}
+ art=art_names(sys,work)
+ audit=dependency_audit(files,payload_files,platform,apex,art,work)
+ (reportdir/'dependency-report.json').write_text(json.dumps(audit,indent=2));require(not audit['missing'],'Unresolved patch DT_NEEDED: '+json.dumps(audit['missing']))
+ # The original archive provides the matching init and libraries. Preserve original
+ # metadata for replaced files; give newly added ordinary libs the donor library label.
+ for rel in SYSTEM:replace(tree,'system/'+rel,files[rel],manifest,'system/lib64/libbpf_android.so')
+ # Keep the original filesystem path and inode metadata; APEX module identity is
+ # read from the signed manifest, not inferred from the filename.
+ replace(tree,'system/'+DONOR,files[APEX],manifest)
+ report={'patch_sha256':SHA,'module_name':mod,'apex_original_bytes_preserved':True,'apex_signature_verified':True,'payload_verified':True,'dependencies':audit,'files_applied':list(SYSTEM)+[DONOR],'runtime_test':'requires device'}
+ (reportdir/'networking-report.json').write_text(json.dumps(report,indent=2));return report
 
+def smoke():
+ files=load_patch();data,mod=validate_apex(files[APEX])
+ with tempfile.TemporaryDirectory(dir=ROOT,prefix='legacy-smoke-') as d:
+  w=P(d);a=w/'legacy.apex';a.write_bytes(files[APEX]);p=w/'payload.img';p.write_bytes(data)
+  run('apksigner','verify','--min-sdk-version','35',a)
+  avb('verify_image','--image',rp(p));run('e2fsck','-fn',p)
+  print('Actual payload ELF count:',len(read_payload_files(p)),flush=True)
 if __name__=='__main__':
- files=load_patch();print('Verified patch archive:',len(files),'entries');print('Patch SHA256:',sha(PATCH.read_bytes()))
+ import sys
+ f=load_patch(); print('Validated a15_boot.zip:',len(f),'files')
+ if '--smoke' in sys.argv:smoke()

@@ -41,7 +41,7 @@ def build(src,dst,n,base,work):
   if n=='product':
    with mount(base/'vendor.img',t/'vendor','ext4') as vm:identity=change_product_tree(staging,vm)
   network=None
-  if n=='system':network=apply_network(staging,t,work/'networking')
+  if n=='system':network=apply_network(staging,t,work/'networking',original)
   expected=rebuild_from_manifest(staging,original,dst)
   features(dst);run('fsck.erofs',dst)
   with mount(dst,outmount,'erofs') as m:verify_roundtrip(expected, m, work/'metadata-reports'/f'{n}-roundtrip.json')

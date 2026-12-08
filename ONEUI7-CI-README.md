@@ -1,0 +1,9 @@
+# A136B One UI 7 ARM64 — a15_boot CI revision
+
+Extract this ZIP at the root of the existing private A13-ARM64-Build repository. Commit and push. Run A13 One UI 7 AP CI using the existing oneui7-inputs release. No upload of firmware partitions or kernel build is needed again. Old bpfloader-pach.zip may be deleted; it is not used by this workflow.
+
+The revision uses the exact supplied a15_boot.zip, including its intact signed tethering APEX, platform bpfloader, five libraries and init configuration. It does not mix the earlier Android 16 binaries with this patch. CI verifies APEX module identity against the donor, its APK signature, AVB payload and EXT4 filesystem; it checks direct ELF dependency names, including the actual donor ART APEX. Original APEX bytes are kept. New library inodes get metadata from the existing donor BPF library; all rebuilt partition metadata remains subject to roundtrip checks. No SELinux or verification switches are disabled.
+
+Local tests performed: archive and ELF validation; actual embedded APEX payload RSA signature verified against its bundled public key with OpenSSL; 26 real ELF dependency lists compared to saved donor inventory, with only libnativehelper.so requiring ART inspection; metadata addition and existing manifest/copy tests. The simulated ART-provider test tests the checker, not the real donor. CI tests the actual APEX filesystem and signature and mounts the real ART payload. Module identity differences, missing libraries or failed checks stop publication. Library name presence is not runtime symbol or namespace compatibility. Full donor images are held in the user's private release, not available locally; no full build or phone boot was performed here.
+
+On success CI publishes the split experimental Odin AP in a private release, with SHA-256 hashes. The final AP remains a developer-signed offline build, not a physical boot test. Keep original stock firmware and recovery access.
