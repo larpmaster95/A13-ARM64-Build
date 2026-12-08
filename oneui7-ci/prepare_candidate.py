@@ -6,7 +6,7 @@ from legacy_inventory import inventory, features
 from verified_copy import verify_roundtrip
 from manifest_rebuild import stage_with_manifest, rebuild_from_manifest
 from device_identity import change_product_tree
-from abi_integration import adapt as adapt_abi
+from abi_integration import adapt as adapt_abi, check_services
 from usb_restore import restore as restore_usb
 from odm_patch import patch as patch_odm
 from boot_image import parse_boot
@@ -34,6 +34,7 @@ def build(src,dst,n,base,work):
  with tempfile.TemporaryDirectory(dir=work,prefix=n+'-') as tmp:
   t=P(tmp); staging=t/'tree'; outmount=t/'outmount'
   with mount(src,t/'srcmount','erofs') as m:
+   if n=='system': check_services(m)
    original=stage_with_manifest(m, staging, work/'metadata-reports'/f'{n}-copy.json')
   deleted=[]
   for rel in REMOVE[n]:

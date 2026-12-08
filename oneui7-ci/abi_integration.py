@@ -1,7 +1,8 @@
 """Restore Alpha3 global ABI properties, preserving partition-specific hardware identity.
 Only select mixed Zygote after checking its actual binaries and init service configuration.
 """
-import hashlib, re, stat, struct
+import hashlib, re, stat, struct, shlex, os
+from collections import deque
 from pathlib import Path
 
 ABI = {'ro.product.cpu.abilist':'arm64-v8a,armeabi-v7a,armeabi',
@@ -46,17 +47,64 @@ def check_elf(root,rel,cls,machine):
         raise RuntimeError('Wrong Zygote architecture: '+str(p))
     return {'path':rel,'elf_class':cls*32,'machine':machine}
 
+def image_path(root, path):
+    """Resolve device-absolute symlinks in the image, never on the runner."""
+    root=Path(root).resolve()
+    if not path.startswith('/system/bin/'):
+        raise RuntimeError('Unsupported Zygote executable location: '+path)
+    todo=deque(path.split('/')); done=[]; hops=0
+    while todo:
+        part=todo.popleft()
+        if part in ('', '.'): continue
+        if part=='..':
+            if not done: raise RuntimeError('Zygote path escapes image root')
+            done.pop(); continue
+        p=root.joinpath(*done,part)
+        if p.is_symlink():
+            hops+=1
+            if hops>40: raise RuntimeError('Zygote symlink loop')
+            target=os.readlink(p)
+            if target.startswith('/'): done=[]
+            todo.extendleft(reversed(target.split('/')))
+        else: done.append(part)
+    if done[:2]!=['system','bin']:
+        raise RuntimeError('Zygote executable resolved outside system/bin: '+path)
+    return '/'.join(done)
+
+
+def check_services(tree):
+    tree=Path(tree).resolve()
+    checked=[check_elf(tree,'system/bin/app_process64',2,183),check_elf(tree,'system/bin/app_process32',1,40)]
+    rc=tree/'system/etc/init/hw/init.zygote64_32.rc'
+    if not rc.is_file() or rc.is_symlink(): raise RuntimeError('Missing mixed Zygote init configuration: '+str(rc))
+    text=rc.read_text(encoding='utf-8-sig')
+    print('Actual donor init.zygote64_32.rc:\n'+text,flush=True)
+    declarations={}
+    # Android init allows double quotes, escapes and backslash-newline continuations.
+    for line in re.sub(r'\\\r?\n', ' ', text).splitlines():
+        tokens=shlex.split(line,comments=True,posix=True)
+        if len(tokens)>=2 and tokens[0]=='service' and tokens[1] in ('zygote','zygote_secondary'):
+            if len(tokens)<3 or tokens[1] in declarations:
+                raise RuntimeError('Missing executable or duplicate Zygote service: '+line)
+            declarations[tokens[1]]=tokens[2:]
+    for service,cls,machine in [('zygote',2,183),('zygote_secondary',1,40)]:
+        args=declarations.get(service)
+        if not args: raise RuntimeError('Missing donor Zygote declaration: '+service)
+        path=args[0]
+        rel=image_path(tree,path)
+        # Validate the actual executable, rather than requiring a particular spelling.
+        info=check_elf(tree,rel,cls,machine)
+        if not Path(rel).name.startswith('app_process'):
+            raise RuntimeError('Unrecognized Zygote launcher: '+service+' '+path+' -> '+rel)
+        info.update(service=service,declared_path=path)
+        checked.append(info)
+    print('Mixed Zygote executable checks:',checked,flush=True)
+    return checked
+
+
 def adapt(tree, partition):
     tree=Path(tree); rel='system/build.prop' if partition=='system' else 'etc/build.prop'
-    checked=[]
-    if partition=='system':
-        checked=[check_elf(tree,'system/bin/app_process64',2,183),check_elf(tree,'system/bin/app_process32',1,40)]
-        rc=tree/'system/etc/init/hw/init.zygote64_32.rc'
-        if not rc.is_file() or rc.is_symlink():raise RuntimeError('Missing mixed Zygote init configuration: '+str(rc))
-        s=rc.read_text()
-        for service, exe in [('zygote','app_process64'),('zygote_secondary','app_process32')]:
-            if not re.search(r'^\s*service\s+'+service+r'\s+/system/bin/'+exe+r'(?:\s|$)',s,re.M):
-                raise RuntimeError('Mixed Zygote service mismatch: '+service)
+    checked=check_services(tree) if partition=='system' else []
     p=regular(tree,rel); old=p.read_bytes(); new=rewrite(old,TARGET);p.write_bytes(new)
     result={'path':rel,'before':{k:properties(old).get(k) for k in TARGET},'after':TARGET,'old_sha256':hashlib.sha256(old).hexdigest(),'sha256':hashlib.sha256(new).hexdigest(),'checked_elf':checked}
     print('ARM64 ABI integration:',partition,result,flush=True)

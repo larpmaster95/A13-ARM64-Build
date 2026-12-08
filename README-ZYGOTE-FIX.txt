@@ -1,0 +1,3 @@
+Apply over the Alpha2 USB restoration revision. Only four existing files are changed.
+The previous literal path regex rejected a donor service declaration. This revision prints the actual RC before staging, parses quoted paths and line continuations, resolves Android image symlinks, and validates the selected ELF machine/class. It preserves the donor RC and rejects genuinely incompatible or unrecognized launchers, instead of disabling validation.
+The complete donor RC was not available locally; if the preflight fails, the actual declarations are now logged before the expensive staging. The xattr metadata comparison and AVB verification remain unchanged.
