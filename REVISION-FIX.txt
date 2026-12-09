@@ -1,0 +1,22 @@
+Install over the previous A13_SELinux_DSU_Patch_Builder in your repository.
+This is an overlay, not a standalone full builder.
+
+On Windows, run fingerprint-windows.cmd against the original failing DSU.
+It reads compressed images, writes only a small dsu-fingerprint.json, and
+prints one line of JSON. No Linux, extracted images or firmware upload.
+
+Commit/push the overlay. Run A13 One UI 7 - SELinux DSU revision-aware
+ diagnostic patch. Select the AP source release and paste the one-line
+ JSON into dsu_fingerprint. If the original filesystem bytes are equal,
+ signature-only differences do not prevent the existing compatibility
+ patch builder from proceeding. If any filesystem differs, the builder
+ stops and prints the mismatched partition and both SHA256s; select the
+ release that actually supplied the original DSU. Do not change hashes
+ manually. If the correct full AP release is already known, the original
+ exact-image guard also works without the optional fingerprint.
+
+The exact source policy checks, AVB verification, final merge checks,
+ and all prior security warnings are unchanged. The source_ap manifest
+ records the actual AP hashes; source records the original DSU image
+ hashes for apply-windows.cmd. The strict neverallow audit remains
+ unresolved, and device acceptance and boot have not been verified.

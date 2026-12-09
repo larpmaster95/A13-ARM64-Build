@@ -4,10 +4,11 @@ from audit_ap import Sparse
 from transplant import parse_ap,V06,V08,check_vendor,digest_stream,sha,member
 from boot_image import parse_boot
 from dsu_pack import footer,transfer
+from dsu_fingerprint import EXPECTED_EXT, original_size, match_filesystems
 from alpha62_super import ROOT,rp,require
 from alpha64_sign import avb,u32
 P=pathlib.Path
-SOURCE_EXT='b6d94a304e894a64a8760862b52928ca46199e91340384dcc137839934a2d182'
+SOURCE_EXT=EXPECTED_EXT
 NAMES=('system','product','system_ext','odm','vendor')
 CHANGED=('system_ext','vendor')
 def filehash(p):
@@ -32,17 +33,25 @@ def main():
     with tempfile.TemporaryDirectory(dir=ROOT,prefix='selinux-work-') as td,tarfile.open(a.source,'r:') as t:
         work=P(td);b=member(t,'boot.img',64*1024*1024);_,pieces,_=parse_boot(b);k=sha(pieces[0]);require(k in (V06,V08),'Unknown kernel');_,_,meta=parse_ap(t,k);check_vendor(t)
         sm=t.getmember('super.img');sp=Sparse(t.extractfile(sm),sm.size);descs={}
+        reference=os.environ.get('DSU_FINGERPRINT','').strip()
         for n in NAMES:
             v=sp.partition(n);size=v.length;m,d=footer(v,size,n);require(d==meta['vbmeta.img'].desc[(1,n)][1],'AVB mismatch '+n);descs[n]=d
+            v.seek(size-64);orig=original_size(v.read(64),size);v.seek(0)
+            fs_hash=digest_stream(v,orig);v.seek(0)
             if n in CHANGED:
                 sub=work/n;sub.mkdir();p=sub/(n+'.img')
                 with p.open('xb') as f:h=transfer(v,f,size,n)
                 avb('verify_image','--image',rp(p))
-                with p.open('rb') as f:f.seek(size-64);orig=struct.unpack('>IIQQQ',f.read(36)[4:36])[2]
                 with p.open('r+b') as f:f.truncate(orig)
             else:h=digest_stream(v,size)
-            report['source'][n]={'bytes':size,'sha256':h,'avb_public_key_sha256':sha(m.key)}
-        require(report['source']['system_ext']['sha256']==SOURCE_EXT,'Wrong system_ext revision: choose exact AP used to export the failing DSU')
+            report['source'][n]={'bytes':size,'sha256':h,'avb_public_key_sha256':sha(m.key),'fs_bytes':orig,'fs_sha256':fs_hash}
+            print(f'{n}: signed SHA256={h}; filesystem SHA256={fs_hash}',flush=True)
+        report['source_ap']=dict(report['source'])
+        if reference:
+            report['source'].update(match_filesystems(report['source'],json.loads(reference)))
+            print('All four original DSU filesystem hashes match the AP; signed image differences are recorded separately.',flush=True)
+        else:
+            require(report['source']['system_ext']['sha256']==SOURCE_EXT,'Wrong system_ext revision: run fingerprint-windows.cmd and provide dsu_fingerprint; or select the exact AP release. Expected '+SOURCE_EXT+'; actual '+report['source']['system_ext']['sha256'])
         key=work/'developer.pem';secret=os.environ.get('A13_AVB_KEY','')
         if secret:key.write_text(secret+'\n');os.chmod(key,0o600)
         else:subprocess.run(['openssl','genpkey','-algorithm','RSA','-pkeyopt','rsa_keygen_bits:4096','-out',str(key)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);os.chmod(key,0o600)
