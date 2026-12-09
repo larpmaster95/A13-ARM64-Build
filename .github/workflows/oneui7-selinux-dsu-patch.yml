@@ -1,4 +1,4 @@
-name: A13 One UI 7 - SELinux DSU diagnostic patch
+name: A13 One UI 7 - SELinux DSU revision-aware diagnostic patch
 on:
   workflow_dispatch:
     inputs:
@@ -7,6 +7,11 @@ on:
         default: oneui7-ap-48158051765-1
         required: true
         type: string
+      dsu_fingerprint:
+        description: One-line JSON from fingerprint-windows.cmd (optional for exact original AP)
+        required: false
+        type: string
+        default: ''
 permissions:
   contents: write
 jobs:
@@ -33,6 +38,7 @@ jobs:
           python3 -m py_compile oneui7-selinux-dsu/*.py
           python3 oneui7-selinux-dsu/test_bootprobe.py
           python3 oneui7-selinux-dsu/test_dsu.py
+          python3 oneui7-selinux-dsu/test_dsu_fingerprint.py
           python3 -c 'import shutil; assert shutil.disk_usage(".").free >= 16*1024**3, "Need 16 GiB free"'
       - name: Download existing AP and verify release checksums
         env:
@@ -65,6 +71,7 @@ jobs:
       - name: Build two signed guest partition replacements
         env:
           A13_AVB_KEY: ${{ secrets.A13_AVB_KEY }}
+          DSU_FINGERPRINT: ${{ inputs.dsu_fingerprint }}
         run: |
           set -euo pipefail
           mkdir -p patch-output
