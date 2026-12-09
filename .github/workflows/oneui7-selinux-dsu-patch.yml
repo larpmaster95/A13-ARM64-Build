@@ -1,0 +1,79 @@
+name: A13 One UI 7 - SELinux DSU diagnostic patch
+on:
+  workflow_dispatch:
+    inputs:
+      source_tag:
+        description: Exact AP release used for your original DSU ZIP
+        default: oneui7-ap-48158051765-1
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify private repository and prepare tools
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          set -euo pipefail
+          test "$PRIVATE" = true
+          sudo rm -rf -- /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/lib/android /usr/local/share/boost
+          sudo apt-get update
+          sudo apt-get install -y e2fsprogs erofs-utils openssl python3-cryptography xdelta3
+          bash oneui7-selinux-dsu/install-erofs.sh
+          sudo modprobe erofs
+          docker build -t a13-alpha62-tools:local oneui7-selinux-dsu/alpha64-tools
+          sudo apt-get clean
+          python3 -m py_compile oneui7-selinux-dsu/*.py
+          python3 oneui7-selinux-dsu/test_bootprobe.py
+          python3 oneui7-selinux-dsu/test_dsu.py
+          python3 -c 'import shutil; assert shutil.disk_usage(".").free >= 16*1024**3, "Need 16 GiB free"'
+      - name: Download existing AP and verify release checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_TAG: ${{ inputs.source_tag }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_TAG" =~ ^oneui7-ap-[0-9]+-[0-9]+$ ]] || { echo 'Enter the latest full AP release tag, not an ABI delta release.'; exit 1; }
+          mkdir ap-input
+          gh release download "$SOURCE_TAG" --repo "$GITHUB_REPOSITORY" --dir ap-input --pattern 'A136B_OneUI7_ARM64_EXPERIMENTAL_AP.tar.part-*' --pattern 'SHA256SUMS' --pattern 'SHA256SUMS.parts'
+          cd ap-input
+          ap=A136B_OneUI7_ARM64_EXPERIMENTAL_AP.tar
+          sha256sum -c SHA256SUMS.parts
+          export LC_ALL=C
+          shopt -s nullglob
+          parts=("$ap".part-*)
+          test "${#parts[@]}" -gt 0
+          LC_ALL=C printf '%s\n' "${parts[@]}"
+          # Check sequential filenames, then append each and reclaim the part immediately.
+          for i in "${!parts[@]}"; do
+            printf -v expected '%s.part-%03d' "$ap" "$i"
+            test "${parts[$i]}" = "$expected"
+            cat -- "${parts[$i]}" >> "$ap"
+            rm -- "${parts[$i]}"
+          done
+          sha256sum -c SHA256SUMS
+          mv -- "$ap" ../source-ap.tar
+          cd ..
+          rm -rf ap-input
+      - name: Build two signed guest partition replacements
+        env:
+          A13_AVB_KEY: ${{ secrets.A13_AVB_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p patch-output
+          python3 -u oneui7-selinux-dsu/build_policy_dsu_patch.py source-ap.tar --out patch-output/A13-SELinux-DSU-Patch.zip
+      - name: Publish replacement ZIP only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd patch-output
+          sha256sum A13-SELinux-DSU-Patch.zip > SHA256SUMS
+          gh release create "oneui7-selinux-dsu-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" A13-SELinux-DSU-Patch.zip SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'A13 SELinux DSU diagnostic replacements' --notes 'Experimental two-partition guest patch, not an Odin package. Strict policy source audit has unresolved conflicts. Device trust and runtime untested.' --prerelease
