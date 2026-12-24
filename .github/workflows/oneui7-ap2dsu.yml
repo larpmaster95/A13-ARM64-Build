@@ -1,0 +1,64 @@
+name: One UI 7 AP to DSU
+on:
+  workflow_dispatch:
+  push:
+    branches: [oneui7-a13x-r7m]
+    paths: ['ap2dsu/**', '.github/workflows/oneui7-ap2dsu.yml']
+permissions:
+  contents: write
+concurrency: oneui7-ap2dsu
+jobs:
+  convert:
+    if: github.event.repository.private && github.ref == 'refs/heads/oneui7-a13x-r7m'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ap2dsu
+          persist-credentials: false
+      - name: Select newest published full AP and fetch parts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft==false and (.tag_name|test("^oneui7-ap-[0-9]+-[0-9]+$")) and any(.assets[]; .name=="A136B_OneUI7_ARM64_EXPERIMENTAL_AP.tar.part-000")) | [.published_at,.tag_name] | @tsv' | sort -r > list
+          cat list
+          tag=$(head -1 list | cut -f2)
+          test -n "$tag"
+          echo "SOURCE=$tag" >> "$GITHUB_ENV"
+          gh release download "$tag" -D input -p 'A136B_OneUI7_ARM64_EXPERIMENTAL_AP.tar.part-*' -p SHA256SUMS -p SHA256SUMS.parts
+      - name: Convert AP once and split DSU for Releases
+        run: |
+          set -euo pipefail
+          command -v lz4 || sudo apt-get install -y lz4
+          cd input
+          ap=A136B_OneUI7_ARM64_EXPERIMENTAL_AP.tar
+          i=0
+          for p in "$ap".part-*; do
+            test "$p" = "$(printf '%s.part-%03d' "$ap" "$i")"
+            cat "$p" >> "$ap"
+            rm "$p"
+            i=$((i+1))
+          done
+          sha256sum -c SHA256SUMS
+          mkdir ../dist
+          cp SHA256SUMS ../dist/SOURCE-AP.sha256
+          python3 -u ../ap2dsu/convert.py "$ap" A136B-OneUI7-DSU.zip
+          sha256sum A136B-OneUI7-DSU.zip > REASSEMBLED.sha256
+          split -d -a 3 -b 1800M A136B-OneUI7-DSU.zip ../dist/A136B-OneUI7-DSU.zip.part-
+          grep -Eq '^[a-f0-9]{64}  A136B-OneUI7-DSU.zip$' REASSEMBLED.sha256
+          mv REASSEMBLED.sha256 ../dist/
+          cd ../dist
+          sha256sum *.part-* > SHA256SUMS
+          files=$(printf '%s+' *.part-*)
+          files=${files%+}
+          printf '%s\r\n' '@echo off' 'cd /d "%~dp0"' 'if exist A136B-OneUI7-DSU.zip exit /b 1' "copy /b $files A136B-OneUI7-DSU.zip || exit /b 1" 'powershell -NoProfile -Command "if ((Get-FileHash A136B-OneUI7-DSU.zip).Hash -ne (Get-Content REASSEMBLED.sha256).Split([char]32)[0]) {exit 1}" || exit /b 1' 'echo Verified DSU ZIP' > JOIN.cmd
+      - name: Publish DSU only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="oneui7-dsu-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          gh release create "$tag" dist/* --target "$GITHUB_SHA" --prerelease --draft --title "SM-A136B One UI 7 DSU from $SOURCE" --notes "Source $SOURCE. Unchanged system, system_ext, product, vendor and odm. No boot image, kernel or later fixes added. Boot untested. Download every part and JOIN.cmd to one folder and run JOIN.cmd there. Linux users can concatenate in numerical order and check REASSEMBLED.sha256. Only the joined ZIP is a DSU candidate. Do not flash in Odin."
+          gh release edit "$tag" --draft=false --prerelease
