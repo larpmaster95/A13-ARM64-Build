@@ -17,6 +17,13 @@ jobs:
         with:
           sparse-checkout: ap2dsu
           persist-credentials: false
+      - name: Reserve space on disposable hosted runner
+        run: |
+          set -euo pipefail
+          df -h .
+          sudo rm -rf -- /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL
+          df -h .
+          python3 -c 'import shutil,sys; sys.exit(0 if shutil.disk_usage(".").free >= 22*1024**3 else "Need 22 GiB free for AP conversion")'
       - name: Select newest published full AP and fetch parts
         env:
           GH_TOKEN: ${{ github.token }}
@@ -44,10 +51,14 @@ jobs:
           sha256sum -c SHA256SUMS
           mkdir ../dist
           cp SHA256SUMS ../dist/SOURCE-AP.sha256
+          df -h .
           python3 -u ../ap2dsu/convert.py "$ap" A136B-OneUI7-DSU.zip
+          rm -- "$ap"
+          df -h .
           sha256sum A136B-OneUI7-DSU.zip > REASSEMBLED.sha256
           split -d -a 3 -b 1800M A136B-OneUI7-DSU.zip ../dist/A136B-OneUI7-DSU.zip.part-
           grep -Eq '^[a-f0-9]{64}  A136B-OneUI7-DSU.zip$' REASSEMBLED.sha256
+          rm -- A136B-OneUI7-DSU.zip
           mv REASSEMBLED.sha256 ../dist/
           cd ../dist
           sha256sum *.part-* > SHA256SUMS
