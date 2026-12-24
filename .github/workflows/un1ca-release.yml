@@ -42,7 +42,12 @@ jobs:
       - name: Build UN1CA and verify packages
         env:
           A136B_TAC: ${{ vars.A136B_TAC }}
-        run: bash un1ca-a13x/build.sh
+        run: |
+          # CMake invokes git am inside separate android-tools repositories.
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C rom/external/android-tools var GIT_COMMITTER_IDENT
+          bash un1ca-a13x/build.sh
       - name: Publish verified archives as experimental prerelease
         env:
           GH_TOKEN: ${{ github.token }}
