@@ -1,0 +1,27 @@
+name: One UI 7 R7m fast APK
+on:
+  push:
+    branches: [oneui7-a13x-r7m]
+    paths: ['r7m/**', '.github/workflows/oneui7-r7m.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    if: github.event.repository.private && github.ref == 'refs/heads/oneui7-a13x-r7m'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: r7m
+          persist-credentials: false
+      - name: Test exception handling and build APK
+        working-directory: r7m
+        run: bash build.sh
+      - name: Publish compatibility module only
+        working-directory: r7m
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "r7m-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "One UI 7 R7m • A13 Play services compatibility APK only" --notes-file README.md
