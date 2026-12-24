@@ -1,0 +1,19 @@
+name: UN1CA A13 release inputs
+on:
+  push:
+    branches: [un1ca-a13x-r2]
+    paths: ['.github/workflows/un1ca-release.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check available device build inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLATFORM: ${{ secrets.PLATFORM_KEY_PK8 != '' && secrets.PLATFORM_KEY_PEM != '' }}
+          STOCK: ${{ secrets.A136B_TAC != '' }}
+        run: |
+          echo "Platform configured $PLATFORM. Stock download configured $STOCK."
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | [.tag_name, (.assets | map(.name | sub("part-.*";"parts")) | unique | join(" "))] | @tsv' | head -c 8000
