@@ -16,4 +16,7 @@ jobs:
           STOCK: ${{ secrets.A136B_TAC != '' }}
         run: |
           echo "Platform configured $PLATFORM. Stock download configured $STOCK."
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | [.tag_name, (.assets | map(.name | sub("part-.*";"parts")) | unique | join(" "))] | @tsv' | head -c 8000
+          gh release download alpha5-inputs -R "$GITHUB_REPOSITORY" -p stock.zip.part000
+          sha256sum stock.zip.part000
+          unzip -Z1 stock.zip.part000 | grep -Ei '(\.img|build.prop|camera-feature|policy|matrix.device|\.tar.md5|\.zip)$' | head -80 || true
+          unzip -Z1 stock.zip.part000 | head -15 || true
