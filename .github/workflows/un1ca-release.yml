@@ -1,22 +1,62 @@
-name: UN1CA A13 release inputs
+name: UN1CA A13 ROM release
 on:
+  workflow_dispatch:
   push:
     branches: [un1ca-a13x-r2]
-    paths: ['.github/workflows/un1ca-release.yml']
+    paths: ['.github/workflows/un1ca-release.yml', 'un1ca-a13x/BUILD_REQUEST']
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: un1ca-a136b-release
+  cancel-in-progress: false
 jobs:
-  check:
+  release:
+    if: github.repository == 'larpmaster95/A13-ARM64-Build' && github.ref == 'refs/heads/un1ca-a13x-r2' && github.event.repository.private
     runs-on: ubuntu-24.04
+    timeout-minutes: 300
     steps:
-      - name: Check available device build inputs
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: un1ca-a13x
+          persist-credentials: false
+      - name: Prepare disposable runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune --all --force
+          sudo apt-get update -q
+          sudo apt-get install -y attr ccache clang ffmpeg libbrotli-dev libbz2-dev libgtest-dev libprotobuf-dev libunwind-dev libpcre2-dev libzstd-dev lld protobuf-compiler webp e2fsprogs p7zip-full android-sdk-libsparse-utils
+          sudo modprobe erofs
+          sudo modprobe f2fs
+          df -h .
+      - uses: actions/checkout@v4
+        with:
+          repository: salvogiangri/UN1CA
+          ref: 0c2ea1d61ddc78ae8e6900787f9f9e7269b7b439
+          path: rom
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build UN1CA and verify packages
+        env:
+          A136B_TAC: ${{ vars.A136B_TAC }}
+        run: bash un1ca-a13x/build.sh
+      - name: Publish verified archives as experimental prerelease
         env:
           GH_TOKEN: ${{ github.token }}
-          PLATFORM: ${{ secrets.PLATFORM_KEY_PK8 != '' && secrets.PLATFORM_KEY_PEM != '' }}
-          STOCK: ${{ secrets.A136B_TAC != '' }}
         run: |
-          echo "Platform configured $PLATFORM. Stock download configured $STOCK."
-          gh release download alpha5-inputs -R "$GITHUB_REPOSITORY" -p stock.zip.part000
-          sha256sum stock.zip.part000
-          unzip -Z1 stock.zip.part000 | grep -Ei '(\.img|build.prop|camera-feature|policy|matrix.device|\.tar.md5|\.zip)$' | head -80 || true
-          unzip -Z1 stock.zip.part000 | head -15 || true
+          set -euo pipefail
+          cd dist
+          sha256sum -c SHA256SUMS
+          tag="un1ca-a136b-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          type="DSU and super-only AP"
+          if test -e AP-OMITTED.txt; then type="DSU only (native capacity exceeded)"; fi
+          cat > ../notes <<END
+          SM-A136B only. Experimental $type. Hardware boot, AVB trust, networking and USB are unverified.
+          One-off development keys. No OTA support. AP contains only super.img and does not supply matching boot or vbmeta. Do not flash to a daily device.
+          Verify SHA256SUMS, join each set of .part-NNN files in numerical order and verify REASSEMBLED.sha256. Individual parts cannot be installed.
+          END
+          gh release create "$tag" ./* -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "UN1CA A136B • $type • $GITHUB_RUN_NUMBER" --notes-file ../notes --prerelease --draft
+          gh release edit "$tag" -R "$GITHUB_REPOSITORY" --draft=false --prerelease
