@@ -18,6 +18,10 @@ concurrency:
 jobs:
   build:
     if: github.event.repository.private == true && github.ref == 'refs/heads/m136b-twrp-dual-abi'
+    # Needed only to save a validated result as a private draft release
+    # if the GitHub Actions artifact quota is unavailable.
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -60,7 +64,7 @@ jobs:
           fi
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            git repo curl gnupg flex bison build-essential zip unzip lz4 \
+            git repo gh curl gnupg flex bison build-essential zip unzip lz4 \
             zlib1g-dev libc6-dev-i386 lib32z1-dev libx11-dev x11proto-core-dev \
             libgl1-mesa-dev libxml2-utils xsltproc fontconfig python3 python3-lz4 openjdk-11-jdk
           sudo apt-get clean
@@ -99,13 +103,41 @@ jobs:
           mkdir -p m136b-twrp/results
           bash m136b-twrp/ci/build-one.sh "$TWRP_ROOT" "$VARIANT" 2>&1 | tee "m136b-twrp/results/ci-$VARIANT.log"
 
-      - name: Upload lab recovery and reports
-        if: always()
+      - name: Upload validated lab recovery and reports
+        id: artifact
+        if: success()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: M136B-TWRP-R1-${{ matrix.abi }}
           path: |
             m136b-twrp/results/
             m136b-twrp/source-manifest.xml
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 7
+
+      - name: Save validated build in private draft release if artifact upload failed
+        if: success() && steps.artifact.outcome == 'failure'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VARIANT: ${{ matrix.abi }}
+        run: |
+          set -euo pipefail
+          # Re-check privacy at upload time, not just at trigger time.
+          if [[ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" != true ]]; then
+            echo "::error::Refusing to upload firmware inputs or outputs to a public repository."
+            exit 1
+          fi
+          result="m136b-twrp/results"
+          image="$result/TWRP-M136B-R1-$VARIANT-LAB.img"
+          test -s "$image"
+          test -s "$result/check-$VARIANT.json"
+          tag="m136b-twrp-lab-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$VARIANT"
+          gh release create "$tag" \
+            "$image" "$result/check-$VARIANT.json" "$result/image-$VARIANT.sha256" \
+            "$result/ci-$VARIANT.log" "m136b-twrp/source-manifest.xml" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft \
+            --title "M136B TWRP R1 $VARIANT LAB (run $GITHUB_RUN_ID)" \
+            --notes "Validated development-build artifact. Hardware boot and device signature trust are untested. Not a flash-ready release."
+          echo "Validated lab image saved to an unpublished private draft release."

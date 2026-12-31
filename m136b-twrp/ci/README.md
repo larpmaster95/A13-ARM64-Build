@@ -14,7 +14,7 @@ The workflow triggers on source changes pushed to m136b-twrp-dual-abi; it
 does not run on the main branch. A stock hosted runner may not have the disk
 space, memory, or runtime to compile TWRP; the workflow checks space and
 will report an explicit failure rather than emit an unchecked image.
-A source manifest and build logs are retained. Successful output filenames
+Source manifest and build logs are normally saved as Actions artifacts after a successful validation. If artifact upload fails, the workflow saves the successful lab output as an unpublished draft release in this private repository. Failed compilations remain visible in the Actions job logs; no old artifacts are deleted. Successful output filenames
 end in -LAB.img, not a flash-ready package. No device authorization or
 installation is implied.
 
