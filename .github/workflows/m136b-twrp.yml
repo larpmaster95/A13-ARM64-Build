@@ -76,6 +76,10 @@ jobs:
             exit 1
           fi
 
+      - name: Test image validator before syncing source
+        shell: bash
+        run: python3 -m unittest discover -s m136b-twrp/tests -v
+
       - name: Synchronize TWRP 12.1 source
         shell: bash
         run: |
