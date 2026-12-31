@@ -1,0 +1,9 @@
+# Minimal R1 bring-up fstab (Android fs_mgr format).
+# Keep verified logical mount attributes; do not expose encrypted userdata,
+# metadata, EFS, security/bootloader partitions, or raw flash targets in R1.
+# Display/boot validation comes first; partition write features are not tested.
+system      /system       ext4    ro,barrier=1,discard    avb=vbmeta,logical,first_stage_mount
+vendor      /vendor       ext4    ro,barrier=1,discard    avb,logical,first_stage_mount
+product     /product      ext4    ro,barrier=1,discard    logical,first_stage_mount,avb
+odm         /odm          ext4    ro,barrier=1,discard    logical,first_stage_mount,avb
+system_ext  /system_ext   ext4    ro,barrier=1,discard    logical,first_stage_mount,avb

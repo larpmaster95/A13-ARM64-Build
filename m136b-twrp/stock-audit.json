@@ -1,0 +1,43 @@
+{
+  "image_size": 41943040,
+  "image_sha256": "24e217431dd7e595669b1e2ca4c5c8468b6fbb22a9aa5f375d618204db9eac73",
+  "header_version": 2,
+  "header_size": 1660,
+  "page_size": 2048,
+  "name": "SRPUH17A012",
+  "cmdline": "bootopt=64S3,32N2,64N2 loop.max_part=7",
+  "kernel_addr": "0x40080000",
+  "ramdisk_addr": "0x51100000",
+  "tags_addr": "0x47c80000",
+  "dtb_addr": "0x47c80000",
+  "kernel_size": 15639849,
+  "ramdisk_size": 13296647,
+  "second_size": 0,
+  "recovery_dtbo_size": 106638,
+  "recovery_dtbo_offset": 28940288,
+  "dtb_size": 142697,
+  "header_android_version": "12.0.0",
+  "header_security_patch": "2025-08",
+  "sha256": {
+    "kernel": "a6be48400b67e36607b7079c762063daa5fc2e475d0f3e1156287ba28e00f1b5",
+    "ramdisk": "08ac567dbd73bcaa0727c25993f80bd5380daece93340b126e3a5c0964ff1d42",
+    "dtbo": "88b7060639fb9c3903874c884fa56786fa7bdff2bb2e4ea5ea502b7920b391cf",
+    "dtb": "15bab80895c9c7b7ac119e822f4972a4375afdf170b3883b6b90f67db9e44468"
+  },
+  "avb": {
+    "footer_version": "1.0",
+    "original_size": 29192720,
+    "algorithm": 2,
+    "flags": 0,
+    "rollback_index": 0,
+    "rollback_index_location": 0
+  },
+  "model": "SM-M136B",
+  "firmware": "M136BXXSCDYG1",
+  "stock_device": "a13x",
+  "kernel_arch": "arm64",
+  "stock_recovery_arch": "arm",
+  "compat": true,
+  "vendor_sdk": "31",
+  "stock_platform": "MT6833"
+}

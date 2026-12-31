@@ -1,0 +1,89 @@
+name: M136B TWRP R1 dual ABI (lab)
+
+on:
+  push:
+    branches: [m136b-twrp-dual-abi]
+    paths:
+      - 'm136b-twrp/**'
+      - '.github/workflows/m136b-twrp.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m136b-twrp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.event.repository.private == true && github.ref == 'refs/heads/m136b-twrp-dual-abi'
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [a64, arm64]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 240
+    env:
+      JOBS: '2'
+      TWRP_ROOT: ${{ github.workspace }}/twrp-source
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Prepare disposable hosted runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            git repo curl gnupg flex bison build-essential zip unzip lz4 \
+            zlib1g-dev libc6-dev-i386 lib32z1-dev libx11-dev x11proto-core-dev \
+            libgl1-mesa-dev libxml2-utils xsltproc fontconfig python3 python3-lz4 openjdk-11-jdk
+          sudo apt-get clean
+          df -h "$GITHUB_WORKSPACE"
+          free_kib=$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR==2 {print $4}')
+          if (( free_kib < 35 * 1024 * 1024 )); then
+            echo "::error::Insufficient disk for TWRP source sync. Use an adequately provisioned x86-64 runner."
+            exit 1
+          fi
+
+      - name: Synchronize TWRP 12.1 source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$TWRP_ROOT"
+          cd "$TWRP_ROOT"
+          git config --global user.name 'M136B CI'
+          git config --global user.email 'ci@example.invalid'
+          repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-12.1
+          repo sync -c -j4 --no-tags --no-clone-bundle --fail-fast
+          repo manifest -r -o "$GITHUB_WORKSPACE/m136b-twrp/source-manifest.xml"
+          df -h "$GITHUB_WORKSPACE"
+          free_kib=$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR==2 {print $4}')
+          if (( free_kib < 12 * 1024 * 1024 )); then
+            echo "::error::Insufficient remaining disk for compilation."
+            exit 1
+          fi
+
+      - name: Build and validate ${{ matrix.abi }}
+        shell: bash
+        env:
+          VARIANT: ${{ matrix.abi }}
+        run: |
+          set -eo pipefail
+          mkdir -p m136b-twrp/results
+          bash m136b-twrp/ci/build-one.sh "$TWRP_ROOT" "$VARIANT" 2>&1 | tee "m136b-twrp/results/ci-$VARIANT.log"
+
+      - name: Upload lab recovery and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: M136B-TWRP-R1-${{ matrix.abi }}
+          path: |
+            m136b-twrp/results/
+            m136b-twrp/source-manifest.xml
+          if-no-files-found: warn
+          retention-days: 7
