@@ -41,6 +41,8 @@ for kind,path in (('kernel','kernel'),('dtb','dtb/stock.dtb'),('dtbo','recovery_
 PY
 cd "$ROOT"
 export OUT_DIR="$ROOT/out-m136b-$VARIANT"
+export ALLOW_MISSING_DEPENDENCIES=true
+export LC_ALL=C
 source build/envsetup.sh
 lunch "twrp_m136b_${VARIANT}-eng"
 m -j"${JOBS:-2}" recoveryimage 2>&1 | tee "$HERE/results/build-$VARIANT.log"

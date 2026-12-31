@@ -20,3 +20,12 @@ installation is implied.
 
 A later runner with sufficient storage can use ci/build-one.sh directly,
 pointing at an already synchronized TWRP 12.1 source tree.
+
+## A136B reference alignment
+
+Both sibling A136B trees (TWRP-A136B and TWRP-3-A13) use the minimal
+TWRP 12.1 manifest plus ALLOW_MISSING_DEPENDENCIES=true. M136B adopts
+that recovery-only build setting for omitted CTS/VTS test modules,
+explicit ARM64/prebuilt kernel flags, and the common host build tools.
+Actual missing recovery dependencies can still fail compilation. No A136B
+kernel, DTB/DTBO, partition sizes or signing changes are imported.

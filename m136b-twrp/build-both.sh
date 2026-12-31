@@ -28,6 +28,8 @@ build_one() (
   cd "$ROOT"
   # Isolate the two build outputs and avoid cross-architecture object reuse.
   export OUT_DIR="$ROOT/out-m136b-$variant"
+  export ALLOW_MISSING_DEPENDENCIES=true
+  export LC_ALL=C
   source build/envsetup.sh
   lunch "twrp_m136b_${variant}-eng"
   m -j"${JOBS:-4}" recoveryimage 2>&1 | tee "$HERE/results/build-$variant.log"
