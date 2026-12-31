@@ -36,7 +36,28 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost
+          mkdir -p "$GITHUB_WORKSPACE/m136b-twrp/results"
+          exec > >(tee -a "$GITHUB_WORKSPACE/m136b-twrp/results/runner-prep.log") 2>&1
+          echo "Disk before cleanup:"
+          df -h "$GITHUB_WORKSPACE"
+          # The job runs only on GitHub's disposable Ubuntu VM.
+          # Keep system tools and the Actions runner runtime intact.
+          removable=(
+            /usr/share/dotnet /opt/ghc /usr/local/lib/android
+            /usr/local/share/boost /opt/hostedtoolcache
+            /usr/local/.ghcup /usr/share/swift /usr/local/share/chromium
+            /usr/local/share/powershell /usr/local/share/vcpkg
+            /usr/share/miniconda /opt/az
+          )
+          for d in "${removable[@]}"; do
+            if [[ -d "$d" && ! -L "$d" ]]; then
+              sudo du -sh "$d" || true
+              sudo rm -rf -- "$d"
+            fi
+          done
+          if command -v docker >/dev/null && sudo docker info >/dev/null 2>&1; then
+            sudo docker image prune -af || true
+          fi
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             git repo curl gnupg flex bison build-essential zip unzip lz4 \
@@ -54,12 +75,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$TWRP_ROOT"
+          mkdir -p "$TWRP_ROOT" "$GITHUB_WORKSPACE/m136b-twrp/results"
+          exec > >(tee -a "$GITHUB_WORKSPACE/m136b-twrp/results/source-sync.log") 2>&1
           cd "$TWRP_ROOT"
           git config --global user.name 'M136B CI'
           git config --global user.email 'ci@example.invalid'
-          repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-12.1
-          repo sync -c -j4 --no-tags --no-clone-bundle --fail-fast
+          repo init --depth=1 --partial-clone --clone-filter=blob:none --no-use-superproject -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-12.1
+          repo sync -c -j2 --no-tags --no-clone-bundle --optimized-fetch --fail-fast
           repo manifest -r -o "$GITHUB_WORKSPACE/m136b-twrp/source-manifest.xml"
           df -h "$GITHUB_WORKSPACE"
           free_kib=$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR==2 {print $4}')
