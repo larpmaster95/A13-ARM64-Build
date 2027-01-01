@@ -1,0 +1,90 @@
+name: M13 5G One UI 6.1 ARM64 - DSU Alpha1
+on:
+  workflow_dispatch:
+  push:
+    branches: [m136b-dsu-alpha1]
+    paths:
+      - '.github/workflows/m136b-dsu-alpha1.yml'
+      - 'm136b-alpha1/**'
+permissions:
+  contents: write
+concurrency:
+  group: m136b-dsu-alpha1
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      GH_TOKEN: ${{ github.token }}
+      INPUT: ${{ runner.temp }}/m136b-inputs
+      OUT: ${{ runner.temp }}/m136b-output
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify private repository and build tools
+        run: |
+          set -euo pipefail
+          test "$(gh repo view "$GITHUB_REPOSITORY" --json visibility -q .visibility)" = PRIVATE
+          if ! command -v mke2fs || ! command -v debugfs || ! command -v e2fsck; then
+            sudo apt-get update
+            sudo apt-get install -y e2fsprogs
+          fi
+          python3 -m py_compile m136b-alpha1/*.py
+          mkdir -p "$INPUT"
+          df -h "$RUNNER_TEMP"
+      - name: Fetch authorized private M13 input
+        run: |
+          set -euo pipefail
+          gh release download m136b-fdze4-inputs --repo "$GITHUB_REPOSITORY" --pattern m136b-fdze4-stock-vendor-odm.zip --dir "$INPUT"
+      - name: Fetch verified Alpha4 framework and donor
+        run: |
+          set -euo pipefail
+          gh release download alpha5-inputs --repo "$GITHUB_REPOSITORY" --pattern 'alpha4.zip.part*' --dir "$INPUT"
+          ls -lh "$INPUT"
+          df -h "$RUNNER_TEMP"
+      - name: Rebuild and verify M13 vendor and DSU
+        run: |
+          set -euo pipefail
+          python3 m136b-alpha1/build.py --inputs "$INPUT" --out "$OUT"
+          cat "$OUT/REASSEMBLED.sha256"
+          ls -lh "$OUT"
+      - name: Publish private DSU prerelease
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          p=Path(os.environ['OUT'])
+          r=json.loads((p/'build-report.json').read_text())
+          if not r['status'].startswith('offline filesystem and archive checks passed'):
+              raise SystemExit('Failed offline validation; no release')
+          text=[
+            'Experimental SM-M136B M136BXXSFDZE4 development DSU only. Not an Odin/AP package.',
+            '',
+            'Offline vendor filesystem checks and ZIP roundtrip passed. Actual boot, AVB trust, hardware, VINTF and runtime SELinux compatibility are not certified.',
+            '',
+            'Download all numbered parts, JOIN.py (or JOIN.cmd), PARTS.sha256, and REASSEMBLED.sha256 into one folder. The reassembled ZIP is the candidate; verify SHA-256.',
+            '',
+            'Keep the original stock firmware and data backup. Only use with an authorized device development configuration. No boot, AP, kernel, modem, or verified-boot setting changes are included.',
+            '',
+            'Known limitations:',
+          ]
+          text.extend('- '+x for x in (r['known_blockers']+r['limitations']))
+          (p/'release-notes.md').write_text('\n'.join(text)+'\n')
+          PY
+          tag="m136b-oneui61-dsu-alpha1-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "M13 5G One UI 6.1 ARM64 Alpha1 - DSU offline candidate" --notes-file "$OUT/release-notes.md" \
+            "$OUT"/*.zip.part* "$OUT/JOIN.py" "$OUT/JOIN.cmd" "$OUT/PARTS.sha256" "$OUT/REASSEMBLED.sha256" "$OUT/build-report.json"
+      - name: Retain diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m136b-alpha1-build-report
+          path: |
+            ${{ runner.temp }}/m136b-output/build-report.json
+            ${{ runner.temp }}/m136b-output/*.log
+          if-no-files-found: warn
+          retention-days: 14
