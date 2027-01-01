@@ -11,6 +11,19 @@ ABI={'ro.vendor.product.cpu.abilist':('armeabi-v7a,armeabi','arm64-v8a,armeabi-v
      'ro.vendor.product.cpu.abilist64':('','arm64-v8a'),
      'ro.zygote':('zygote32','zygote64_32')}
 LABEL='OFFLINE DSU DEVELOPMENT CANDIDATE — NOT FLASHABLE IN ODIN, BOOT AND TRUST UNVERIFIED'
+# Previous A13 Alpha2 configfs fix delegates MTP/PTP to Samsung vendor init.
+# Accept only the known working reference, or its exact 7690-byte newline-padded form.
+USB_CONFIGFS_REFERENCE={
+    '756882e61e7d1fe43386d935529be13d86761f7061ab5cc1d365b59836beb9c0',
+    'bc4c0c7c1493c3a7b3e497fe52504be7cfa4d0ee966c46025dc858d3240af262',
+}
+USB_OTHER_REFERENCE='91e79aab1c819397fc050c27b21853253c0e1711423760c9ee3f5af7ed10d59b'
+USB_VENDOR_REFERENCE='6dfc42297626f9d1ea3d64976a9f97994aa384659df74339d15344d5c1858c8f'
+def check_usb_reference(data):
+    digest=hashlib.sha256(data).hexdigest()
+    need(digest in USB_CONFIGFS_REFERENCE,'Unexpected framework USB configfs SHA-256: '+digest)
+    return digest
+
 def node_bytes(fs,n): return b''.join(fs.data(n))
 def unpack_entry(z,name,out):
     with z.open(name) as src,out.open('xb') as dst:shutil.copyfileobj(src,dst,8*MIB)
@@ -43,6 +56,11 @@ def check_stock(stock):
         need(b'M136BXXSFDZE4' in t,'Wrong M13 ODM')
         need(b'ro.odm.product.cpu.abilist=armeabi-v7a,armeabi' in t,'Unexpected stock ODM ABI')
     with Ext4(stock/'vendor.img') as fs:
+        usb=props_bytes(fs,'/etc/init/hw/init.mt6833.usb.rc')
+        need(hashlib.sha256(usb).hexdigest()==USB_VENDOR_REFERENCE,'Unexpected stock M13 vendor USB RC')
+        for function in (b'ffs.mtp',b'ffs.ptp'):
+            for command in (b'mkdir ',b'symlink '):
+                need(command+b'/config/usb_gadget/g1/functions/'+function in usb,'Missing stock vendor USB function '+function.decode())
         t=props_bytes(fs,'/build.prop')
         need(b'M136BXXSFDZE4' in t and b'ro.vndk.version=31' in t and b'ro.board.platform=mt6833' in t,'Wrong M13 vendor')
         for p,h in CFG['stock_graphics_twins'].items():
@@ -118,8 +136,12 @@ def check_system(image,report):
         data=next(fs.data(node))
         need(data[:6]==b'\x7fELF\x02\x01' and data[18:20]==b'\xb7\x00','Missing ARM64 app_process64')
         usb=props_bytes(fs,'/system/etc/init/hw/init.usb.configfs.rc')
-        uhash=hashlib.sha256(usb).hexdigest()
-        need(b'ffs.mtp' in usb and b'mtp.gs0' not in usb,'Potential A13/M13 USB configfs mismatch')
+        report['usb_configfs_observed_sha256']=hashlib.sha256(usb).hexdigest()
+        uhash=check_usb_reference(usb)
+        other=props_bytes(fs,'/system/etc/init/hw/init.usb.rc')
+        otherhash=hashlib.sha256(other).hexdigest()
+        # The A13 compatibility patch did not change this second init RC.
+        need(otherhash==USB_OTHER_REFERENCE,'Unexpected framework init.usb.rc SHA-256: '+otherhash)
         apex_info=[]
         for rel,n in fs.walk('/system/apex'):
             if stat.S_ISREG(n['mode']) and 'shell.apex' in rel:
@@ -127,7 +149,7 @@ def check_system(image,report):
                     payload=ap.read('apex_payload.img')
                     fstype='erofs' if payload[1024:1028]==b'\xe2\xe1\xf5\xe0' else 'ext4' if payload[1080:1082]==b'\x53\xef' else 'unknown'
                     apex_info.append({'path':rel,'payload_filesystem':fstype})
-        report['system_checks']={'explicit_mixed_abi':True,'arm64_app_process':True,'usb_configfs_sha256':uhash,'shell_apex':apex_info}
+        report['system_checks']={'explicit_mixed_abi':True,'arm64_app_process':True,'usb_configfs_sha256':uhash,'usb_init_sha256':otherhash,'usb_vendor_rc_sha256':USB_VENDOR_REFERENCE,'usb_mtp_ptp_owner':'stock Samsung M13 vendor init (known A13 framework configuration)','shell_apex':apex_info}
         if any(a['payload_filesystem']=='erofs' for a in apex_info) and not CFG['kernel_erofs_supported']:
             report['known_blockers'].append('Original signed Samsung Shell APEX uses EROFS; audited stock M136B kernel lacks EROFS. Expect possible APEX activation/Zygote boot failure. No unsigned APEX replacement or boot/AP/security changes provided.')
 def join_parts(inputdir,joined):
