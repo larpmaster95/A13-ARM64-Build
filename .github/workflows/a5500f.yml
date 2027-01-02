@@ -1,0 +1,30 @@
+name: Lenovo A5500-F Pie device checks
+on:
+  push:
+    branches: [lenovo-a5500f-lineage-16.0]
+permissions:
+  contents: read
+jobs:
+  device:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check partition layout and boot format
+        run: |
+          bash -n tools/build.sh
+          python3 -m unittest discover -s tests -v
+      - name: Check LineageOS 16.0 product inputs
+        run: |
+          set -eu
+          for path in android_build/lineage-16.0/target/product/full_base.mk android_build/lineage-16.0/target/product/go_defaults.mk android_vendor_lineage/lineage-16.0/config/common_mini_tablet_wifionly.mk; do
+            curl --retry 3 --fail --silent --show-error "https://raw.githubusercontent.com/LineageOS/$path" -o /dev/null
+          done
+      - name: Archive device source
+        run: git archive --format=zip -o a5500f-device-source.zip HEAD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: a5500f-device-source
+          path: a5500f-device-source.zip

@@ -1,0 +1,908 @@
+Stock library,Required symbol,Readable name,Stock exports in sample
+libMali.so,_ZN12DpBlitStream10invalidateEv,DpBlitStream::invalidate(),libdpframework.so
+libMali.so,_ZN12DpBlitStream12setDstBufferEiPjj,"DpBlitStream::setDstBuffer(int, unsigned int*, unsigned int)",libdpframework.so
+libMali.so,_ZN12DpBlitStream12setDstConfigEiiii13DP_COLOR_ENUM15DP_PROFILE_ENUM17DpInterlaceFormatP6DpRect8DpSecureb,"DpBlitStream::setDstConfig(int, int, int, int, DP_COLOR_ENUM, DP_PROFILE_ENUM, DpInterlaceFormat, DpRect*, DpSecure, bool)",libdpframework.so
+libMali.so,_ZN12DpBlitStream12setSrcBufferEPPvPjj,"DpBlitStream::setSrcBuffer(void**, unsigned int*, unsigned int)",libdpframework.so
+libMali.so,_ZN12DpBlitStream12setSrcBufferEiPjj,"DpBlitStream::setSrcBuffer(int, unsigned int*, unsigned int)",libdpframework.so
+libMali.so,_ZN12DpBlitStream12setSrcConfigEii13DP_COLOR_ENUM17DpInterlaceFormatP6DpRect,"DpBlitStream::setSrcConfig(int, int, DP_COLOR_ENUM, DpInterlaceFormat, DpRect*)",libdpframework.so
+libMali.so,_ZN12DpBlitStream12setSrcConfigEiiii13DP_COLOR_ENUM15DP_PROFILE_ENUM17DpInterlaceFormatP6DpRect8DpSecureb,"DpBlitStream::setSrcConfig(int, int, int, int, DP_COLOR_ENUM, DP_PROFILE_ENUM, DpInterlaceFormat, DpRect*, DpSecure, bool)",libdpframework.so
+libMali.so,_ZN12DpBlitStreamC1Ev,DpBlitStream::DpBlitStream(),libdpframework.so
+libMali.so,_ZN12DpBlitStreamD1Ev,DpBlitStream::~DpBlitStream(),libdpframework.so
+libMali.so,_ZN7android11BufferQueueC1ERKNS_2spINS_19IGraphicBufferAllocEEE,android::BufferQueue::BufferQueue(android::sp<android::IGraphicBufferAlloc> const&),libgui.so
+libMali.so,_ZN7android13GraphicBufferC1Ejjij,"android::GraphicBuffer::GraphicBuffer(unsigned int, unsigned int, int, unsigned int)",libui.so
+libMali.so,_ZN7android18GraphicBufferAllocC1Ev,android::GraphicBufferAlloc::GraphicBufferAlloc(),libgui.so
+libMali.so,_ZN7android22IGraphicBufferConsumer10BufferItemC1Ev,android::IGraphicBufferConsumer::BufferItem::BufferItem(),libgui.so
+libMali.so,_ZN7android5Fence11waitForeverEPKc,android::Fence::waitForever(char const*),libui.so
+libMali.so,_ZN7android5Fence8NO_FENCEE,android::Fence::NO_FENCE,libui.so
+libMali.so,_ZN7android5FenceC1Ei,android::Fence::Fence(int),libui.so
+libMali.so,_ZN7android5FenceD1Ev,android::Fence::~Fence(),libui.so
+libMali.so,_ZN7android7String8C1EPKc,android::String8::String8(char const*),libutils.so
+libMali.so,_ZN7android7String8D1Ev,android::String8::~String8(),libutils.so
+libMali.so,_ZN7android9CallStack6updateEiii,"android::CallStack::update(int, int, int)",libutils.so
+libMali.so,_ZN7android9CallStackC1EPKcii,"android::CallStack::CallStack(char const*, int, int)",libutils.so
+libMali.so,_ZN7android9CallStackC1Ev,android::CallStack::CallStack(),libutils.so
+libMali.so,_ZN7android9CallStackD1Ev,android::CallStack::~CallStack(),libutils.so
+libMali.so,_ZNK7android13GraphicBuffer15getNativeBufferEv,android::GraphicBuffer::getNativeBuffer() const,libui.so
+libMali.so,_ZNK7android5Fence3dupEv,android::Fence::dup() const,libui.so
+libMali.so,_ZNK7android7RefBase9decStrongEPKv,android::RefBase::decStrong(void const*) const,libutils.so
+libMali.so,_ZNK7android7RefBase9incStrongEPKv,android::RefBase::incStrong(void const*) const,libutils.so
+libMali.so,_ZNK7android9CallStack4dumpEiiPKc,"android::CallStack::dump(int, int, char const*) const",libutils.so
+libMali.so,_ZdlPv,operator delete(void*),libstdc++.so
+libMali.so,_Znwj,operator new(unsigned int),libstdc++.so
+libMali.so,__aeabi_atexit,__aeabi_atexit,libc.so
+libMali.so,__aeabi_uldivmod,__aeabi_uldivmod,libc.so
+libMali.so,__aeabi_unwind_cpp_pr0,__aeabi_unwind_cpp_pr0,libaed.so | libc.so
+libMali.so,__aeabi_unwind_cpp_pr1,__aeabi_unwind_cpp_pr1,libaed.so | libc.so
+libMali.so,__android_log_print,__android_log_print,liblog.so | libcutils.so
+libMali.so,__cxa_atexit,__cxa_atexit,libc.so
+libMali.so,__cxa_finalize,__cxa_finalize,libc.so
+libMali.so,__cxa_guard_acquire,__cxa_guard_acquire,libstdc++.so
+libMali.so,__cxa_guard_release,__cxa_guard_release,libstdc++.so
+libMali.so,__errno,__errno,libc.so
+libMali.so,__isnanf,__isnanf,libm.so
+libMali.so,__isthreaded,__isthreaded,libc.so
+libMali.so,__memcpy_chk,__memcpy_chk,libc.so
+libMali.so,__memset_chk,__memset_chk,libc.so
+libMali.so,__popcountsi2,__popcountsi2,libc.so
+libMali.so,__sF,__sF,libc.so
+libMali.so,__sprintf_chk,__sprintf_chk,libc.so
+libMali.so,__stack_chk_fail,__stack_chk_fail,libc.so
+libMali.so,__stack_chk_guard,__stack_chk_guard,libc.so
+libMali.so,__strlen_chk,__strlen_chk,libc.so
+libMali.so,abort,abort,libc.so
+libMali.so,acos,acos,libm.so
+libMali.so,android_atomic_acquire_load,android_atomic_acquire_load,libcutils.so
+libMali.so,android_atomic_dec,android_atomic_dec,libcutils.so
+libMali.so,android_atomic_inc,android_atomic_inc,libcutils.so
+libMali.so,asin,asin,libm.so
+libMali.so,atan2,atan2,libm.so
+libMali.so,atoi,atoi,libc.so
+libMali.so,atrace_enabled_tags,atrace_enabled_tags,libcutils.so
+libMali.so,atrace_is_ready,atrace_is_ready,libcutils.so
+libMali.so,atrace_marker_fd,atrace_marker_fd,libcutils.so
+libMali.so,atrace_setup,atrace_setup,libcutils.so
+libMali.so,bind,bind,libc.so
+libMali.so,calloc,calloc,libc.so
+libMali.so,ceil,ceil,libm.so
+libMali.so,ceilf,ceilf,libm.so
+libMali.so,close,close,libc.so
+libMali.so,cos,cos,libm.so
+libMali.so,cosf,cosf,libm.so
+libMali.so,dlclose,dlclose,libdl.so
+libMali.so,dlerror,dlerror,libdl.so
+libMali.so,dlopen,dlopen,libdl.so
+libMali.so,dlsym,dlsym,libdl.so
+libMali.so,dup,dup,libc.so
+libMali.so,exp,exp,libm.so
+libMali.so,expf,expf,libm.so
+libMali.so,fclose,fclose,libc.so
+libMali.so,feof,feof,libc.so
+libMali.so,ferror,ferror,libc.so
+libMali.so,fflush,fflush,libc.so
+libMali.so,fgets,fgets,libc.so
+libMali.so,floor,floor,libm.so
+libMali.so,floorf,floorf,libm.so
+libMali.so,fmod,fmod,libm.so
+libMali.so,fopen,fopen,libc.so
+libMali.so,fread,fread,libc.so
+libMali.so,free,free,libc.so
+libMali.so,fstat,fstat,libc.so
+libMali.so,fwrite,fwrite,libc.so
+libMali.so,getenv,getenv,libc.so
+libMali.so,getpid,getpid,libc.so
+libMali.so,gettid,gettid,libc.so
+libMali.so,gettimeofday,gettimeofday,libc.so
+libMali.so,hw_get_module,hw_get_module,libhardware.so
+libMali.so,ioctl,ioctl,libc.so
+libMali.so,kill,kill,libc.so
+libMali.so,log,log,libm.so
+libMali.so,logf,logf,libm.so
+libMali.so,lrand48,lrand48,libc.so
+libMali.so,malloc,malloc,libc.so
+libMali.so,memcmp,memcmp,libc.so
+libMali.so,memcpy,memcpy,libc.so
+libMali.so,memmove,memmove,libc.so
+libMali.so,memset,memset,libc.so
+libMali.so,mmap,mmap,libc.so
+libMali.so,munmap,munmap,libc.so
+libMali.so,open,open,libc.so
+libMali.so,pow,pow,libm.so
+libMali.so,property_get,property_get,libcutils.so
+libMali.so,pthread_cond_destroy,pthread_cond_destroy,libc.so
+libMali.so,pthread_cond_init,pthread_cond_init,libc.so
+libMali.so,pthread_cond_signal,pthread_cond_signal,libc.so
+libMali.so,pthread_cond_timedwait,pthread_cond_timedwait,libc.so
+libMali.so,pthread_cond_wait,pthread_cond_wait,libc.so
+libMali.so,pthread_create,pthread_create,libc.so
+libMali.so,pthread_getspecific,pthread_getspecific,libc.so
+libMali.so,pthread_join,pthread_join,libc.so
+libMali.so,pthread_key_create,pthread_key_create,libc.so
+libMali.so,pthread_mutex_destroy,pthread_mutex_destroy,libc.so
+libMali.so,pthread_mutex_init,pthread_mutex_init,libc.so
+libMali.so,pthread_mutex_lock,pthread_mutex_lock,libc.so
+libMali.so,pthread_mutex_trylock,pthread_mutex_trylock,libc.so
+libMali.so,pthread_mutex_unlock,pthread_mutex_unlock,libc.so
+libMali.so,pthread_mutexattr_destroy,pthread_mutexattr_destroy,libc.so
+libMali.so,pthread_mutexattr_init,pthread_mutexattr_init,libc.so
+libMali.so,pthread_mutexattr_settype,pthread_mutexattr_settype,libc.so
+libMali.so,pthread_self,pthread_self,libc.so
+libMali.so,pthread_setname_np,pthread_setname_np,libc.so
+libMali.so,pthread_setschedparam,pthread_setschedparam,libc.so
+libMali.so,pthread_setspecific,pthread_setspecific,libc.so
+libMali.so,qsort,qsort,libc.so
+libMali.so,realloc,realloc,libc.so
+libMali.so,recvmsg,recvmsg,libc.so
+libMali.so,remove,remove,libc.so
+libMali.so,sched_getparam,sched_getparam,libc.so
+libMali.so,sched_setscheduler,sched_setscheduler,libc.so
+libMali.so,sched_yield,sched_yield,libc.so
+libMali.so,sendmsg,sendmsg,libc.so
+libMali.so,setenv,setenv,libc.so
+libMali.so,sin,sin,libm.so
+libMali.so,sincosf,sincosf,libm.so
+libMali.so,sinf,sinf,libm.so
+libMali.so,snprintf,snprintf,libc.so
+libMali.so,socket,socket,libc.so
+libMali.so,sqrt,sqrt,libm.so
+libMali.so,sqrtf,sqrtf,libm.so
+libMali.so,strcmp,strcmp,libc.so
+libMali.so,strdup,strdup,libc.so
+libMali.so,strerror,strerror,libc.so
+libMali.so,strlen,strlen,libc.so
+libMali.so,strncat,strncat,libc.so
+libMali.so,strncmp,strncmp,libc.so
+libMali.so,strncpy,strncpy,libc.so
+libMali.so,strnlen,strnlen,libc.so
+libMali.so,strstr,strstr,libc.so
+libMali.so,strtod,strtod,libc.so
+libMali.so,strtol,strtol,libc.so
+libMali.so,strtoul,strtoul,libc.so
+libMali.so,sync_fence_info,sync_fence_info,libsync.so
+libMali.so,sync_fence_info_free,sync_fence_info_free,libsync.so
+libMali.so,sync_pt_info,sync_pt_info,libsync.so
+libMali.so,sysconf,sysconf,libc.so
+libMali.so,system,system,libc.so
+libMali.so,systemTime,systemTime,libutils.so
+libMali.so,tan,tan,libm.so
+libMali.so,timer_create,timer_create,libc.so
+libMali.so,timer_delete,timer_delete,libc.so
+libMali.so,timer_settime,timer_settime,libc.so
+libMali.so,usleep,usleep,libc.so
+libMali.so,vsnprintf,vsnprintf,libc.so
+libMali.so,write,write,libc.so
+libdpframework.so,_ZN9MTKM4UDrv13m4u_alloc_mvaEijjiiPj,"MTKM4UDrv::m4u_alloc_mva(int, unsigned int, unsigned int, int, int, unsigned int*)",libm4u.so
+libdpframework.so,_ZN9MTKM4UDrv14m4u_cache_syncEi19M4U_CACHE_SYNC_ENUMjj,"MTKM4UDrv::m4u_cache_sync(int, M4U_CACHE_SYNC_ENUM, unsigned int, unsigned int)",libm4u.so
+libdpframework.so,_ZN9MTKM4UDrv15m4u_config_portEP9_M4U_PORT,MTKM4UDrv::m4u_config_port(_M4U_PORT*),libm4u.so
+libdpframework.so,_ZN9MTKM4UDrv15m4u_dealloc_mvaEijjj,"MTKM4UDrv::m4u_dealloc_mva(int, unsigned int, unsigned int, unsigned int)",libm4u.so
+libdpframework.so,_ZN9MTKM4UDrv19m4u_cache_flush_allEi,MTKM4UDrv::m4u_cache_flush_all(int),libm4u.so
+libdpframework.so,_ZN9MTKM4UDrv19m4u_enable_m4u_funcEi,MTKM4UDrv::m4u_enable_m4u_func(int),libm4u.so
+libdpframework.so,_ZN9MTKM4UDrv25m4u_reset_mva_release_tlbEi,MTKM4UDrv::m4u_reset_mva_release_tlb(int),libm4u.so
+libdpframework.so,_ZN9MTKM4UDrvC1Ev,MTKM4UDrv::MTKM4UDrv(),libm4u.so
+libdpframework.so,_ZN9MTKM4UDrvD1Ev,MTKM4UDrv::~MTKM4UDrv(),libm4u.so
+libdpframework.so,_ZNSt12__node_alloc13_M_deallocateEPvj,"std::__node_alloc::_M_deallocate(void*, unsigned int)",libstlport.so
+libdpframework.so,_ZdaPv,operator delete[](void*),libstdc++.so
+libdpframework.so,_ZdlPv,operator delete(void*),libstdc++.so
+libdpframework.so,_Znaj,operator new[](unsigned int),libstdc++.so
+libdpframework.so,_Znwj,operator new(unsigned int),libstdc++.so
+libdpframework.so,__aeabi_atexit,__aeabi_atexit,libc.so
+libdpframework.so,__aeabi_ldivmod,__aeabi_ldivmod,libc.so
+libdpframework.so,__aeabi_unwind_cpp_pr0,__aeabi_unwind_cpp_pr0,libaed.so | libc.so
+libdpframework.so,__aeabi_unwind_cpp_pr1,__aeabi_unwind_cpp_pr1,libaed.so | libc.so
+libdpframework.so,__cxa_atexit,__cxa_atexit,libc.so
+libdpframework.so,__cxa_finalize,__cxa_finalize,libc.so
+libdpframework.so,__cxa_pure_virtual,__cxa_pure_virtual,libstdc++.so
+libdpframework.so,__sprintf_chk,__sprintf_chk,libc.so
+libdpframework.so,__stack_chk_fail,__stack_chk_fail,libc.so
+libdpframework.so,__stack_chk_guard,__stack_chk_guard,libc.so
+libdpframework.so,__xlog_buf_printf,__xlog_buf_printf,liblog.so | libcutils.so
+libdpframework.so,atoi,atoi,libc.so
+libdpframework.so,ceil,ceil,libm.so
+libdpframework.so,close,close,libc.so
+libdpframework.so,fclose,fclose,libc.so
+libdpframework.so,fgetc,fgetc,libc.so
+libdpframework.so,floor,floor,libm.so
+libdpframework.so,fopen,fopen,libc.so
+libdpframework.so,fprintf,fprintf,libc.so
+libdpframework.so,fputc,fputc,libc.so
+libdpframework.so,fputs,fputs,libc.so
+libdpframework.so,fread,fread,libc.so
+libdpframework.so,free,free,libc.so
+libdpframework.so,fseek,fseek,libc.so
+libdpframework.so,fwrite,fwrite,libc.so
+libdpframework.so,gettimeofday,gettimeofday,libc.so
+libdpframework.so,ioctl,ioctl,libc.so
+libdpframework.so,ion_alloc_mm,ion_alloc_mm,libion.so
+libdpframework.so,ion_close,ion_close,libion.so
+libdpframework.so,ion_custom_ioctl,ion_custom_ioctl,libion.so
+libdpframework.so,ion_free,ion_free,libion.so
+libdpframework.so,ion_import,ion_import,libion.so
+libdpframework.so,ion_mmap,ion_mmap,libion.so
+libdpframework.so,ion_munmap,ion_munmap,libion.so
+libdpframework.so,ion_open,ion_open,libion.so
+libdpframework.so,ion_share,ion_share,libion.so
+libdpframework.so,ion_share_close,ion_share_close,libion.so
+libdpframework.so,lrand48,lrand48,libc.so
+libdpframework.so,malloc,malloc,libc.so
+libdpframework.so,memcpy,memcpy,libc.so
+libdpframework.so,memmove,memmove,libc.so
+libdpframework.so,memset,memset,libc.so
+libdpframework.so,open,open,libc.so
+libdpframework.so,prctl,prctl,libc.so
+libdpframework.so,printf,printf,libc.so
+libdpframework.so,property_get,property_get,libcutils.so
+libdpframework.so,pthread_attr_destroy,pthread_attr_destroy,libc.so
+libdpframework.so,pthread_attr_init,pthread_attr_init,libc.so
+libdpframework.so,pthread_attr_setschedparam,pthread_attr_setschedparam,libc.so
+libdpframework.so,pthread_attr_setschedpolicy,pthread_attr_setschedpolicy,libc.so
+libdpframework.so,pthread_cond_broadcast,pthread_cond_broadcast,libc.so
+libdpframework.so,pthread_cond_destroy,pthread_cond_destroy,libc.so
+libdpframework.so,pthread_cond_init,pthread_cond_init,libc.so
+libdpframework.so,pthread_cond_signal,pthread_cond_signal,libc.so
+libdpframework.so,pthread_cond_timedwait,pthread_cond_timedwait,libc.so
+libdpframework.so,pthread_cond_timedwait_relative_np,pthread_cond_timedwait_relative_np,libc.so
+libdpframework.so,pthread_cond_wait,pthread_cond_wait,libc.so
+libdpframework.so,pthread_create,pthread_create,libc.so
+libdpframework.so,pthread_join,pthread_join,libc.so
+libdpframework.so,pthread_mutex_destroy,pthread_mutex_destroy,libc.so
+libdpframework.so,pthread_mutex_init,pthread_mutex_init,libc.so
+libdpframework.so,pthread_mutex_lock,pthread_mutex_lock,libc.so
+libdpframework.so,pthread_mutex_unlock,pthread_mutex_unlock,libc.so
+libdpframework.so,pthread_setschedparam,pthread_setschedparam,libc.so
+libdpframework.so,realloc,realloc,libc.so
+libdpframework.so,sched_getparam,sched_getparam,libc.so
+libdpframework.so,sched_getscheduler,sched_getscheduler,libc.so
+libdpframework.so,sprintf,sprintf,libc.so
+libdpframework.so,strcpy,strcpy,libc.so
+libdpframework.so,strrchr,strrchr,libc.so
+hwcomposer.mt6582.so,_ZN12DpBlitStream10invalidateEv,DpBlitStream::invalidate(),libdpframework.so
+hwcomposer.mt6582.so,_ZN12DpBlitStream12setDstBufferEPPvS1_Pjj,"DpBlitStream::setDstBuffer(void**, void**, unsigned int*, unsigned int)",libdpframework.so
+hwcomposer.mt6582.so,_ZN12DpBlitStream12setDstConfigEiiii13DP_COLOR_ENUM15DP_PROFILE_ENUM17DpInterlaceFormatP6DpRect8DpSecureb,"DpBlitStream::setDstConfig(int, int, int, int, DP_COLOR_ENUM, DP_PROFILE_ENUM, DpInterlaceFormat, DpRect*, DpSecure, bool)",libdpframework.so
+hwcomposer.mt6582.so,_ZN12DpBlitStream12setSrcBufferEiPjj,"DpBlitStream::setSrcBuffer(int, unsigned int*, unsigned int)",libdpframework.so
+hwcomposer.mt6582.so,_ZN12DpBlitStream12setSrcConfigEiiii13DP_COLOR_ENUM15DP_PROFILE_ENUM17DpInterlaceFormatP6DpRect8DpSecureb,"DpBlitStream::setSrcConfig(int, int, int, int, DP_COLOR_ENUM, DP_PROFILE_ENUM, DpInterlaceFormat, DpRect*, DpSecure, bool)",libdpframework.so
+hwcomposer.mt6582.so,_ZN12DpBlitStream14queryHWSupportEjjjji,"DpBlitStream::queryHWSupport(unsigned int, unsigned int, unsigned int, unsigned int, int)",libdpframework.so
+hwcomposer.mt6582.so,_ZN12DpBlitStream14setOrientationEj,DpBlitStream::setOrientation(unsigned int),libdpframework.so
+hwcomposer.mt6582.so,_ZN12DpBlitStreamC1Ev,DpBlitStream::DpBlitStream(),libdpframework.so
+hwcomposer.mt6582.so,_ZN12DpBlitStreamD1Ev,DpBlitStream::~DpBlitStream(),libdpframework.so
+hwcomposer.mt6582.so,_ZN7android10VectorImpl13editArrayImplEv,android::VectorImpl::editArrayImpl(),libutils.so
+hwcomposer.mt6582.so,_ZN7android10VectorImpl13finish_vectorEv,android::VectorImpl::finish_vector(),libutils.so
+hwcomposer.mt6582.so,_ZN7android10VectorImpl13removeItemsAtEjj,"android::VectorImpl::removeItemsAt(unsigned int, unsigned int)",libutils.so
+hwcomposer.mt6582.so,_ZN7android10VectorImpl3addEPKv,android::VectorImpl::add(void const*),libutils.so
+hwcomposer.mt6582.so,_ZN7android10VectorImpl5clearEv,android::VectorImpl::clear(),libutils.so
+hwcomposer.mt6582.so,_ZN7android10VectorImpl8insertAtEPKvjj,"android::VectorImpl::insertAt(void const*, unsigned int, unsigned int)",libutils.so
+hwcomposer.mt6582.so,_ZN7android10VectorImplC2Ejj,"android::VectorImpl::VectorImpl(unsigned int, unsigned int)",libutils.so
+hwcomposer.mt6582.so,_ZN7android10VectorImplD2Ev,android::VectorImpl::~VectorImpl(),libutils.so
+hwcomposer.mt6582.so,_ZN7android13GraphicBuffer4lockEjPPv,"android::GraphicBuffer::lock(unsigned int, void**)",libui.so
+hwcomposer.mt6582.so,_ZN7android13GraphicBuffer6unlockEv,android::GraphicBuffer::unlock(),libui.so
+hwcomposer.mt6582.so,_ZN7android4Rect11makeInvalidEv,android::Rect::makeInvalid(),libui.so
+hwcomposer.mt6582.so,_ZN7android4Rect8offsetToEii,"android::Rect::offsetTo(int, int)",libui.so
+hwcomposer.mt6582.so,_ZN7android6Region3setERKNS_4RectE,android::Region::set(android::Rect const&),libui.so
+hwcomposer.mt6582.so,_ZN7android6Region6orSelfERKNS_4RectE,android::Region::orSelf(android::Rect const&),libui.so
+hwcomposer.mt6582.so,_ZN7android6RegionC1Ev,android::Region::Region(),libui.so
+hwcomposer.mt6582.so,_ZN7android6RegionD1Ev,android::Region::~Region(),libui.so
+hwcomposer.mt6582.so,_ZN7android6RegionaSERKS0_,android::Region::operator=(android::Region const&),libui.so
+hwcomposer.mt6582.so,_ZN7android6Thread10readyToRunEv,android::Thread::readyToRun(),libutils.so
+hwcomposer.mt6582.so,_ZN7android6Thread11requestExitEv,android::Thread::requestExit(),libutils.so
+hwcomposer.mt6582.so,_ZN7android6Thread3runEPKcij,"android::Thread::run(char const*, int, unsigned int)",libutils.so
+hwcomposer.mt6582.so,_ZN7android6ThreadC2Eb,android::Thread::Thread(bool),libutils.so
+hwcomposer.mt6582.so,_ZN7android6ThreadD0Ev,android::Thread::~Thread(),libutils.so
+hwcomposer.mt6582.so,_ZN7android6ThreadD1Ev,android::Thread::~Thread(),libutils.so
+hwcomposer.mt6582.so,_ZN7android6ThreadD2Ev,android::Thread::~Thread(),libutils.so
+hwcomposer.mt6582.so,_ZN7android7RefBase10onFirstRefEv,android::RefBase::onFirstRef(),libutils.so
+hwcomposer.mt6582.so,_ZN7android7RefBase10renameRefsEjRKNS_16ReferenceRenamerE,"android::RefBase::renameRefs(unsigned int, android::ReferenceRenamer const&)",libutils.so
+hwcomposer.mt6582.so,_ZN7android7RefBase11renameRefIdEPS0_PKvS3_,"android::RefBase::renameRefId(android::RefBase*, void const*, void const*)",libutils.so
+hwcomposer.mt6582.so,_ZN7android7RefBase13onLastWeakRefEPKv,android::RefBase::onLastWeakRef(void const*),libutils.so
+hwcomposer.mt6582.so,_ZN7android7RefBase15onLastStrongRefEPKv,android::RefBase::onLastStrongRef(void const*),libutils.so
+hwcomposer.mt6582.so,_ZN7android7RefBase20onIncStrongAttemptedEjPKv,"android::RefBase::onIncStrongAttempted(unsigned int, void const*)",libutils.so
+hwcomposer.mt6582.so,_ZN7android7RefBaseC2Ev,android::RefBase::RefBase(),libutils.so
+hwcomposer.mt6582.so,_ZN7android7RefBaseD2Ev,android::RefBase::~RefBase(),libutils.so
+hwcomposer.mt6582.so,_ZN7android7String811setPathNameEPKc,android::String8::setPathName(char const*),libutils.so
+hwcomposer.mt6582.so,_ZN7android7String85setToERKS0_,android::String8::setTo(android::String8 const&),libutils.so
+hwcomposer.mt6582.so,_ZN7android7String86appendEPKc,android::String8::append(char const*),libutils.so
+hwcomposer.mt6582.so,_ZN7android7String86appendERKS0_,android::String8::append(android::String8 const&),libutils.so
+hwcomposer.mt6582.so,_ZN7android7String86formatEPKcz,"android::String8::format(char const*, ...)",libutils.so
+hwcomposer.mt6582.so,_ZN7android7String8C1Ev,android::String8::String8(),libutils.so
+hwcomposer.mt6582.so,_ZN7android7String8D1Ev,android::String8::~String8(),libutils.so
+hwcomposer.mt6582.so,_ZN9MTKM4UDrv13m4u_alloc_mvaEijjiiPj,"MTKM4UDrv::m4u_alloc_mva(int, unsigned int, unsigned int, int, int, unsigned int*)",libm4u.so
+hwcomposer.mt6582.so,_ZN9MTKM4UDrv14m4u_cache_syncEi19M4U_CACHE_SYNC_ENUMjj,"MTKM4UDrv::m4u_cache_sync(int, M4U_CACHE_SYNC_ENUM, unsigned int, unsigned int)",libm4u.so
+hwcomposer.mt6582.so,_ZN9MTKM4UDrv15m4u_config_portEP9_M4U_PORT,MTKM4UDrv::m4u_config_port(_M4U_PORT*),libm4u.so
+hwcomposer.mt6582.so,_ZN9MTKM4UDrv15m4u_dealloc_mvaEijjj,"MTKM4UDrv::m4u_dealloc_mva(int, unsigned int, unsigned int, unsigned int)",libm4u.so
+hwcomposer.mt6582.so,_ZN9MTKM4UDrv19m4u_enable_m4u_funcEi,MTKM4UDrv::m4u_enable_m4u_func(int),libm4u.so
+hwcomposer.mt6582.so,_ZN9MTKM4UDrv20m4u_insert_tlb_rangeEijj23M4U_RANGE_PRIORITY_ENUMj,"MTKM4UDrv::m4u_insert_tlb_range(int, unsigned int, unsigned int, M4U_RANGE_PRIORITY_ENUM, unsigned int)",libm4u.so
+hwcomposer.mt6582.so,_ZN9MTKM4UDrv21m4u_invalid_tlb_rangeEijj,"MTKM4UDrv::m4u_invalid_tlb_range(int, unsigned int, unsigned int)",libm4u.so
+hwcomposer.mt6582.so,_ZN9MTKM4UDrvC1Ev,MTKM4UDrv::MTKM4UDrv(),libm4u.so
+hwcomposer.mt6582.so,_ZN9MTKM4UDrvD1Ev,MTKM4UDrv::~MTKM4UDrv(),libm4u.so
+hwcomposer.mt6582.so,_ZNK7android4Rect9intersectERKS0_PS0_,"android::Rect::intersect(android::Rect const&, android::Rect*) const",libui.so
+hwcomposer.mt6582.so,_ZNK7android6Region3endEv,android::Region::end() const,libui.so
+hwcomposer.mt6582.so,_ZNK7android6Region5beginEv,android::Region::begin() const,libui.so
+hwcomposer.mt6582.so,_ZNK7android6Region9translateEii,"android::Region::translate(int, int) const",libui.so
+hwcomposer.mt6582.so,_ZNK7android7RefBase9decStrongEPKv,android::RefBase::decStrong(void const*) const,libutils.so
+hwcomposer.mt6582.so,_ZNK7android7RefBase9incStrongEPKv,android::RefBase::incStrong(void const*) const,libutils.so
+hwcomposer.mt6582.so,_ZTv0_n12_N7android6ThreadD0Ev,virtual thunk to android::Thread::~Thread(),libutils.so
+hwcomposer.mt6582.so,_ZTv0_n12_N7android6ThreadD1Ev,virtual thunk to android::Thread::~Thread(),libutils.so
+hwcomposer.mt6582.so,_ZdlPv,operator delete(void*),libstdc++.so
+hwcomposer.mt6582.so,_Znwj,operator new(unsigned int),libstdc++.so
+hwcomposer.mt6582.so,__aeabi_atexit,__aeabi_atexit,libc.so
+hwcomposer.mt6582.so,__aeabi_d2lz,__aeabi_d2lz,libm.so
+hwcomposer.mt6582.so,__aeabi_idiv0,__aeabi_idiv0,libc.so
+hwcomposer.mt6582.so,__aeabi_ldivmod,__aeabi_ldivmod,libc.so
+hwcomposer.mt6582.so,__aeabi_memcpy,__aeabi_memcpy,libc.so
+hwcomposer.mt6582.so,__aeabi_memset,__aeabi_memset,libc.so
+hwcomposer.mt6582.so,__aeabi_uidiv,__aeabi_uidiv,libc.so
+hwcomposer.mt6582.so,__aeabi_uldivmod,__aeabi_uldivmod,libc.so
+hwcomposer.mt6582.so,__aeabi_unwind_cpp_pr0,__aeabi_unwind_cpp_pr0,libaed.so | libc.so
+hwcomposer.mt6582.so,__aeabi_unwind_cpp_pr1,__aeabi_unwind_cpp_pr1,libaed.so | libc.so
+hwcomposer.mt6582.so,__android_log_print,__android_log_print,liblog.so | libcutils.so
+hwcomposer.mt6582.so,__cxa_atexit,__cxa_atexit,libc.so
+hwcomposer.mt6582.so,__cxa_finalize,__cxa_finalize,libc.so
+hwcomposer.mt6582.so,__cxa_pure_virtual,__cxa_pure_virtual,libstdc++.so
+hwcomposer.mt6582.so,__errno,__errno,libc.so
+hwcomposer.mt6582.so,__sF,__sF,libc.so
+hwcomposer.mt6582.so,__snprintf_chk,__snprintf_chk,libc.so
+hwcomposer.mt6582.so,__sprintf_chk,__sprintf_chk,libc.so
+hwcomposer.mt6582.so,__stack_chk_fail,__stack_chk_fail,libc.so
+hwcomposer.mt6582.so,__stack_chk_guard,__stack_chk_guard,libc.so
+hwcomposer.mt6582.so,__strlen_chk,__strlen_chk,libc.so
+hwcomposer.mt6582.so,__xlog_buf_printf,__xlog_buf_printf,liblog.so | libcutils.so
+hwcomposer.mt6582.so,abort,abort,libc.so
+hwcomposer.mt6582.so,android_atomic_acquire_load,android_atomic_acquire_load,libcutils.so
+hwcomposer.mt6582.so,android_atomic_dec,android_atomic_dec,libcutils.so
+hwcomposer.mt6582.so,android_atomic_inc,android_atomic_inc,libcutils.so
+hwcomposer.mt6582.so,atoi,atoi,libc.so
+hwcomposer.mt6582.so,atrace_enabled_tags,atrace_enabled_tags,libcutils.so
+hwcomposer.mt6582.so,atrace_is_ready,atrace_is_ready,libcutils.so
+hwcomposer.mt6582.so,atrace_marker_fd,atrace_marker_fd,libcutils.so
+hwcomposer.mt6582.so,atrace_setup,atrace_setup,libcutils.so
+hwcomposer.mt6582.so,bind,bind,libc.so
+hwcomposer.mt6582.so,calloc,calloc,libc.so
+hwcomposer.mt6582.so,clock_nanosleep,clock_nanosleep,libc.so
+hwcomposer.mt6582.so,close,close,libc.so
+hwcomposer.mt6582.so,fclose,fclose,libc.so
+hwcomposer.mt6582.so,fflush,fflush,libc.so
+hwcomposer.mt6582.so,floorf,floorf,libm.so
+hwcomposer.mt6582.so,fopen,fopen,libc.so
+hwcomposer.mt6582.so,fprintf,fprintf,libc.so
+hwcomposer.mt6582.so,fputc,fputc,libc.so
+hwcomposer.mt6582.so,free,free,libc.so
+hwcomposer.mt6582.so,fwrite,fwrite,libc.so
+hwcomposer.mt6582.so,getpid,getpid,libc.so
+hwcomposer.mt6582.so,gmtime,gmtime,libc.so
+hwcomposer.mt6582.so,hw_get_module,hw_get_module,libhardware.so
+hwcomposer.mt6582.so,ioctl,ioctl,libc.so
+hwcomposer.mt6582.so,ion_alloc_mm,ion_alloc_mm,libion.so
+hwcomposer.mt6582.so,ion_custom_ioctl,ion_custom_ioctl,libion.so
+hwcomposer.mt6582.so,ion_free,ion_free,libion.so
+hwcomposer.mt6582.so,ion_import,ion_import,libion.so
+hwcomposer.mt6582.so,longjmp,longjmp,libc.so
+hwcomposer.mt6582.so,malloc,malloc,libc.so
+hwcomposer.mt6582.so,memcmp,memcmp,libc.so
+hwcomposer.mt6582.so,memcpy,memcpy,libc.so
+hwcomposer.mt6582.so,memmove,memmove,libc.so
+hwcomposer.mt6582.so,memset,memset,libc.so
+hwcomposer.mt6582.so,open,open,libc.so
+hwcomposer.mt6582.so,poll,poll,libc.so
+hwcomposer.mt6582.so,property_get,property_get,libcutils.so
+hwcomposer.mt6582.so,property_set,property_set,libcutils.so
+hwcomposer.mt6582.so,pthread_cond_broadcast,pthread_cond_broadcast,libc.so
+hwcomposer.mt6582.so,pthread_cond_destroy,pthread_cond_destroy,libc.so
+hwcomposer.mt6582.so,pthread_cond_init,pthread_cond_init,libc.so
+hwcomposer.mt6582.so,pthread_cond_signal,pthread_cond_signal,libc.so
+hwcomposer.mt6582.so,pthread_cond_timedwait_relative_np,pthread_cond_timedwait_relative_np,libc.so
+hwcomposer.mt6582.so,pthread_cond_wait,pthread_cond_wait,libc.so
+hwcomposer.mt6582.so,pthread_mutex_destroy,pthread_mutex_destroy,libc.so
+hwcomposer.mt6582.so,pthread_mutex_init,pthread_mutex_init,libc.so
+hwcomposer.mt6582.so,pthread_mutex_lock,pthread_mutex_lock,libc.so
+hwcomposer.mt6582.so,pthread_mutex_unlock,pthread_mutex_unlock,libc.so
+hwcomposer.mt6582.so,recv,recv,libc.so
+hwcomposer.mt6582.so,sched_getparam,sched_getparam,libc.so
+hwcomposer.mt6582.so,sched_setscheduler,sched_setscheduler,libc.so
+hwcomposer.mt6582.so,sem_init,sem_init,libc.so
+hwcomposer.mt6582.so,sem_post,sem_post,libc.so
+hwcomposer.mt6582.so,sem_wait,sem_wait,libc.so
+hwcomposer.mt6582.so,setjmp,setjmp,libc.so
+hwcomposer.mt6582.so,setsockopt,setsockopt,libc.so
+hwcomposer.mt6582.so,snprintf,snprintf,libc.so
+hwcomposer.mt6582.so,socket,socket,libc.so
+hwcomposer.mt6582.so,strcmp,strcmp,libc.so
+hwcomposer.mt6582.so,strcpy,strcpy,libc.so
+hwcomposer.mt6582.so,strerror,strerror,libc.so
+hwcomposer.mt6582.so,strlen,strlen,libc.so
+hwcomposer.mt6582.so,strncmp,strncmp,libc.so
+hwcomposer.mt6582.so,strtod,strtod,libc.so
+hwcomposer.mt6582.so,sw_sync_fence_create,sw_sync_fence_create,libsync.so
+hwcomposer.mt6582.so,sw_sync_timeline_create,sw_sync_timeline_create,libsync.so
+hwcomposer.mt6582.so,sw_sync_timeline_inc,sw_sync_timeline_inc,libsync.so
+hwcomposer.mt6582.so,sync_fence_info,sync_fence_info,libsync.so
+hwcomposer.mt6582.so,sync_fence_info_free,sync_fence_info_free,libsync.so
+hwcomposer.mt6582.so,sync_pt_info,sync_pt_info,libsync.so
+hwcomposer.mt6582.so,sync_wait,sync_wait,libsync.so
+hwcomposer.mt6582.so,systemTime,systemTime,libutils.so
+hwcomposer.mt6582.so,usleep,usleep,libc.so
+hwcomposer.mt6582.so,vsnprintf,vsnprintf,libc.so
+hwcomposer.mt6582.so,write,write,libc.so
+gralloc.mt6582.so,_ZN7android9CallStackC1EPKcii,"android::CallStack::CallStack(char const*, int, int)",libutils.so
+gralloc.mt6582.so,_ZN7android9CallStackD1Ev,android::CallStack::~CallStack(),libutils.so
+gralloc.mt6582.so,_ZdlPv,operator delete(void*),libstdc++.so
+gralloc.mt6582.so,_Znwj,operator new(unsigned int),libstdc++.so
+gralloc.mt6582.so,__aeabi_uldivmod,__aeabi_uldivmod,libc.so
+gralloc.mt6582.so,__aeabi_unwind_cpp_pr0,__aeabi_unwind_cpp_pr0,libaed.so | libc.so
+gralloc.mt6582.so,__aeabi_unwind_cpp_pr1,__aeabi_unwind_cpp_pr1,libaed.so | libc.so
+gralloc.mt6582.so,__android_log_print,__android_log_print,liblog.so | libcutils.so
+gralloc.mt6582.so,__cxa_atexit,__cxa_atexit,libc.so
+gralloc.mt6582.so,__cxa_finalize,__cxa_finalize,libc.so
+gralloc.mt6582.so,__errno,__errno,libc.so
+gralloc.mt6582.so,__stack_chk_fail,__stack_chk_fail,libc.so
+gralloc.mt6582.so,__stack_chk_guard,__stack_chk_guard,libc.so
+gralloc.mt6582.so,close,close,libc.so
+gralloc.mt6582.so,dup,dup,libc.so
+gralloc.mt6582.so,free,free,libc.so
+gralloc.mt6582.so,getpid,getpid,libc.so
+gralloc.mt6582.so,glFinish,glFinish,libGLESv1_CM.so | libGLESv2.so | libGLESv1_CM_mali.so | libGLESv2_mali.so
+gralloc.mt6582.so,hw_get_module,hw_get_module,libhardware.so
+gralloc.mt6582.so,ioctl,ioctl,libc.so
+gralloc.mt6582.so,ion_alloc_mm,ion_alloc_mm,libion.so
+gralloc.mt6582.so,ion_close,ion_close,libion.so
+gralloc.mt6582.so,ion_custom_ioctl,ion_custom_ioctl,libion.so
+gralloc.mt6582.so,ion_free,ion_free,libion.so
+gralloc.mt6582.so,ion_import,ion_import,libion.so
+gralloc.mt6582.so,ion_open,ion_open,libion.so
+gralloc.mt6582.so,ion_share,ion_share,libion.so
+gralloc.mt6582.so,malloc,malloc,libc.so
+gralloc.mt6582.so,memcpy,memcpy,libc.so
+gralloc.mt6582.so,memset,memset,libc.so
+gralloc.mt6582.so,mmap,mmap,libc.so
+gralloc.mt6582.so,munmap,munmap,libc.so
+gralloc.mt6582.so,open,open,libc.so
+gralloc.mt6582.so,property_get,property_get,libcutils.so
+gralloc.mt6582.so,pthread_mutex_init,pthread_mutex_init,libc.so
+gralloc.mt6582.so,pthread_mutex_lock,pthread_mutex_lock,libc.so
+gralloc.mt6582.so,pthread_mutex_unlock,pthread_mutex_unlock,libc.so
+gralloc.mt6582.so,snprintf,snprintf,libc.so
+gralloc.mt6582.so,strcmp,strcmp,libc.so
+gralloc.mt6582.so,strerror,strerror,libc.so
+gralloc.mt6582.so,strncpy,strncpy,libc.so
+gralloc.mt6582.so,strtod,strtod,libc.so
+libEGL_mali.so,_ZN7android9CallStackC1EPKcii,"android::CallStack::CallStack(char const*, int, int)",libutils.so
+libEGL_mali.so,_ZN7android9CallStackD1Ev,android::CallStack::~CallStack(),libutils.so
+libEGL_mali.so,__aeabi_unwind_cpp_pr0,__aeabi_unwind_cpp_pr0,libaed.so | libc.so
+libEGL_mali.so,__aeabi_unwind_cpp_pr1,__aeabi_unwind_cpp_pr1,libaed.so | libc.so
+libEGL_mali.so,__cxa_atexit,__cxa_atexit,libc.so
+libEGL_mali.so,__cxa_finalize,__cxa_finalize,libc.so
+libEGL_mali.so,shim_eglBindAPI,shim_eglBindAPI,libMali.so
+libEGL_mali.so,shim_eglBindTexImage,shim_eglBindTexImage,libMali.so
+libEGL_mali.so,shim_eglChooseConfig,shim_eglChooseConfig,libMali.so
+libEGL_mali.so,shim_eglClientWaitSyncKHR,shim_eglClientWaitSyncKHR,libMali.so
+libEGL_mali.so,shim_eglCopyBuffers,shim_eglCopyBuffers,libMali.so
+libEGL_mali.so,shim_eglCreateContext,shim_eglCreateContext,libMali.so
+libEGL_mali.so,shim_eglCreateImageKHR,shim_eglCreateImageKHR,libMali.so
+libEGL_mali.so,shim_eglCreatePbufferFromClientBuffer,shim_eglCreatePbufferFromClientBuffer,libMali.so
+libEGL_mali.so,shim_eglCreatePbufferSurface,shim_eglCreatePbufferSurface,libMali.so
+libEGL_mali.so,shim_eglCreatePixmapSurface,shim_eglCreatePixmapSurface,libMali.so
+libEGL_mali.so,shim_eglCreateSyncKHR,shim_eglCreateSyncKHR,libMali.so
+libEGL_mali.so,shim_eglCreateWindowSurface,shim_eglCreateWindowSurface,libMali.so
+libEGL_mali.so,shim_eglDestroyContext,shim_eglDestroyContext,libMali.so
+libEGL_mali.so,shim_eglDestroyImageKHR,shim_eglDestroyImageKHR,libMali.so
+libEGL_mali.so,shim_eglDestroySurface,shim_eglDestroySurface,libMali.so
+libEGL_mali.so,shim_eglDestroySyncKHR,shim_eglDestroySyncKHR,libMali.so
+libEGL_mali.so,shim_eglDupNativeFenceFDANDROID,shim_eglDupNativeFenceFDANDROID,libMali.so
+libEGL_mali.so,shim_eglGetConfigAttrib,shim_eglGetConfigAttrib,libMali.so
+libEGL_mali.so,shim_eglGetConfigs,shim_eglGetConfigs,libMali.so
+libEGL_mali.so,shim_eglGetCurrentContext,shim_eglGetCurrentContext,libMali.so
+libEGL_mali.so,shim_eglGetCurrentDisplay,shim_eglGetCurrentDisplay,libMali.so
+libEGL_mali.so,shim_eglGetCurrentSurface,shim_eglGetCurrentSurface,libMali.so
+libEGL_mali.so,shim_eglGetDisplay,shim_eglGetDisplay,libMali.so
+libEGL_mali.so,shim_eglGetError,shim_eglGetError,libMali.so
+libEGL_mali.so,shim_eglGetProcAddress,shim_eglGetProcAddress,libMali.so
+libEGL_mali.so,shim_eglGetSyncAttribKHR,shim_eglGetSyncAttribKHR,libMali.so
+libEGL_mali.so,shim_eglInitialize,shim_eglInitialize,libMali.so
+libEGL_mali.so,shim_eglMakeCurrent,shim_eglMakeCurrent,libMali.so
+libEGL_mali.so,shim_eglQueryAPI,shim_eglQueryAPI,libMali.so
+libEGL_mali.so,shim_eglQueryContext,shim_eglQueryContext,libMali.so
+libEGL_mali.so,shim_eglQueryString,shim_eglQueryString,libMali.so
+libEGL_mali.so,shim_eglQuerySurface,shim_eglQuerySurface,libMali.so
+libEGL_mali.so,shim_eglReleaseTexImage,shim_eglReleaseTexImage,libMali.so
+libEGL_mali.so,shim_eglReleaseThread,shim_eglReleaseThread,libMali.so
+libEGL_mali.so,shim_eglSetBlobCacheFuncsANDROID,shim_eglSetBlobCacheFuncsANDROID,libMali.so
+libEGL_mali.so,shim_eglSurfaceAttrib,shim_eglSurfaceAttrib,libMali.so
+libEGL_mali.so,shim_eglSwapBuffers,shim_eglSwapBuffers,libMali.so
+libEGL_mali.so,shim_eglSwapInterval,shim_eglSwapInterval,libMali.so
+libEGL_mali.so,shim_eglTerminate,shim_eglTerminate,libMali.so
+libEGL_mali.so,shim_eglWaitClient,shim_eglWaitClient,libMali.so
+libEGL_mali.so,shim_eglWaitGL,shim_eglWaitGL,libMali.so
+libEGL_mali.so,shim_eglWaitNative,shim_eglWaitNative,libMali.so
+libEGL_mali.so,shim_mali_egl_image_create,shim_mali_egl_image_create,libMali.so
+libEGL_mali.so,shim_mali_egl_image_create_sync,shim_mali_egl_image_create_sync,libMali.so
+libEGL_mali.so,shim_mali_egl_image_destroy,shim_mali_egl_image_destroy,libMali.so
+libEGL_mali.so,shim_mali_egl_image_get_buffer_height,shim_mali_egl_image_get_buffer_height,libMali.so
+libEGL_mali.so,shim_mali_egl_image_get_buffer_layout,shim_mali_egl_image_get_buffer_layout,libMali.so
+libEGL_mali.so,shim_mali_egl_image_get_buffer_secure_id,shim_mali_egl_image_get_buffer_secure_id,libMali.so
+libEGL_mali.so,shim_mali_egl_image_get_buffer_width,shim_mali_egl_image_get_buffer_width,libMali.so
+libEGL_mali.so,shim_mali_egl_image_get_error,shim_mali_egl_image_get_error,libMali.so
+libEGL_mali.so,shim_mali_egl_image_get_format,shim_mali_egl_image_get_format,libMali.so
+libEGL_mali.so,shim_mali_egl_image_get_height,shim_mali_egl_image_get_height,libMali.so
+libEGL_mali.so,shim_mali_egl_image_get_miplevels,shim_mali_egl_image_get_miplevels,libMali.so
+libEGL_mali.so,shim_mali_egl_image_get_width,shim_mali_egl_image_get_width,libMali.so
+libEGL_mali.so,shim_mali_egl_image_init,shim_mali_egl_image_init,libMali.so
+libEGL_mali.so,shim_mali_egl_image_lock_ptr,shim_mali_egl_image_lock_ptr,libMali.so
+libEGL_mali.so,shim_mali_egl_image_map_buffer,shim_mali_egl_image_map_buffer,libMali.so
+libEGL_mali.so,shim_mali_egl_image_set_data,shim_mali_egl_image_set_data,libMali.so
+libEGL_mali.so,shim_mali_egl_image_set_sync,shim_mali_egl_image_set_sync,libMali.so
+libEGL_mali.so,shim_mali_egl_image_unlock_ptr,shim_mali_egl_image_unlock_ptr,libMali.so
+libEGL_mali.so,shim_mali_egl_image_unmap_buffer,shim_mali_egl_image_unmap_buffer,libMali.so
+libEGL_mali.so,shim_mali_egl_image_unset_sync,shim_mali_egl_image_unset_sync,libMali.so
+libEGL_mali.so,shim_mali_egl_image_wait_sync,shim_mali_egl_image_wait_sync,libMali.so
+libGLESv1_CM_mali.so,_ZN7android9CallStackC1EPKcii,"android::CallStack::CallStack(char const*, int, int)",libutils.so
+libGLESv1_CM_mali.so,_ZN7android9CallStackD1Ev,android::CallStack::~CallStack(),libutils.so
+libGLESv1_CM_mali.so,__aeabi_unwind_cpp_pr0,__aeabi_unwind_cpp_pr0,libaed.so | libc.so
+libGLESv1_CM_mali.so,__aeabi_unwind_cpp_pr1,__aeabi_unwind_cpp_pr1,libaed.so | libc.so
+libGLESv1_CM_mali.so,__cxa_atexit,__cxa_atexit,libc.so
+libGLESv1_CM_mali.so,__cxa_finalize,__cxa_finalize,libc.so
+libGLESv1_CM_mali.so,shim_glActiveTexture,shim_glActiveTexture,libMali.so
+libGLESv1_CM_mali.so,shim_glAlphaFunc,shim_glAlphaFunc,libMali.so
+libGLESv1_CM_mali.so,shim_glAlphaFuncx,shim_glAlphaFuncx,libMali.so
+libGLESv1_CM_mali.so,shim_glBindBuffer,shim_glBindBuffer,libMali.so
+libGLESv1_CM_mali.so,shim_glBindFramebufferOES,shim_glBindFramebufferOES,libMali.so
+libGLESv1_CM_mali.so,shim_glBindRenderbufferOES,shim_glBindRenderbufferOES,libMali.so
+libGLESv1_CM_mali.so,shim_glBindTexture,shim_glBindTexture,libMali.so
+libGLESv1_CM_mali.so,shim_glBindVertexArrayOES,shim_glBindVertexArrayOES,libMali.so
+libGLESv1_CM_mali.so,shim_glBlendFunc,shim_glBlendFunc,libMali.so
+libGLESv1_CM_mali.so,shim_glBufferData,shim_glBufferData,libMali.so
+libGLESv1_CM_mali.so,shim_glBufferSubData,shim_glBufferSubData,libMali.so
+libGLESv1_CM_mali.so,shim_glCheckFramebufferStatusOES,shim_glCheckFramebufferStatusOES,libMali.so
+libGLESv1_CM_mali.so,shim_glClear,shim_glClear,libMali.so
+libGLESv1_CM_mali.so,shim_glClearColor,shim_glClearColor,libMali.so
+libGLESv1_CM_mali.so,shim_glClearColorx,shim_glClearColorx,libMali.so
+libGLESv1_CM_mali.so,shim_glClearDepthf,shim_glClearDepthf,libMali.so
+libGLESv1_CM_mali.so,shim_glClearDepthx,shim_glClearDepthx,libMali.so
+libGLESv1_CM_mali.so,shim_glClearStencil,shim_glClearStencil,libMali.so
+libGLESv1_CM_mali.so,shim_glClientActiveTexture,shim_glClientActiveTexture,libMali.so
+libGLESv1_CM_mali.so,shim_glClipPlanef,shim_glClipPlanef,libMali.so
+libGLESv1_CM_mali.so,shim_glClipPlanex,shim_glClipPlanex,libMali.so
+libGLESv1_CM_mali.so,shim_glColor4f,shim_glColor4f,libMali.so
+libGLESv1_CM_mali.so,shim_glColor4ub,shim_glColor4ub,libMali.so
+libGLESv1_CM_mali.so,shim_glColor4x,shim_glColor4x,libMali.so
+libGLESv1_CM_mali.so,shim_glColorMask,shim_glColorMask,libMali.so
+libGLESv1_CM_mali.so,shim_glColorPointer,shim_glColorPointer,libMali.so
+libGLESv1_CM_mali.so,shim_glCompressedTexImage2D,shim_glCompressedTexImage2D,libMali.so
+libGLESv1_CM_mali.so,shim_glCompressedTexSubImage2D,shim_glCompressedTexSubImage2D,libMali.so
+libGLESv1_CM_mali.so,shim_glCopyTexImage2D,shim_glCopyTexImage2D,libMali.so
+libGLESv1_CM_mali.so,shim_glCopyTexSubImage2D,shim_glCopyTexSubImage2D,libMali.so
+libGLESv1_CM_mali.so,shim_glCullFace,shim_glCullFace,libMali.so
+libGLESv1_CM_mali.so,shim_glCurrentPaletteMatrixOES,shim_glCurrentPaletteMatrixOES,libMali.so
+libGLESv1_CM_mali.so,shim_glDebugMessageCallbackKHR,shim_glDebugMessageCallbackKHR,libMali.so
+libGLESv1_CM_mali.so,shim_glDebugMessageControlKHR,shim_glDebugMessageControlKHR,libMali.so
+libGLESv1_CM_mali.so,shim_glDebugMessageInsertKHR,shim_glDebugMessageInsertKHR,libMali.so
+libGLESv1_CM_mali.so,shim_glDeleteBuffers,shim_glDeleteBuffers,libMali.so
+libGLESv1_CM_mali.so,shim_glDeleteFramebuffersOES,shim_glDeleteFramebuffersOES,libMali.so
+libGLESv1_CM_mali.so,shim_glDeleteRenderbuffersOES,shim_glDeleteRenderbuffersOES,libMali.so
+libGLESv1_CM_mali.so,shim_glDeleteTextures,shim_glDeleteTextures,libMali.so
+libGLESv1_CM_mali.so,shim_glDeleteVertexArraysOES,shim_glDeleteVertexArraysOES,libMali.so
+libGLESv1_CM_mali.so,shim_glDepthFunc,shim_glDepthFunc,libMali.so
+libGLESv1_CM_mali.so,shim_glDepthMask,shim_glDepthMask,libMali.so
+libGLESv1_CM_mali.so,shim_glDepthRangef,shim_glDepthRangef,libMali.so
+libGLESv1_CM_mali.so,shim_glDepthRangex,shim_glDepthRangex,libMali.so
+libGLESv1_CM_mali.so,shim_glDisable,shim_glDisable,libMali.so
+libGLESv1_CM_mali.so,shim_glDisableClientState,shim_glDisableClientState,libMali.so
+libGLESv1_CM_mali.so,shim_glDiscardFramebufferEXT,shim_glDiscardFramebufferEXT,libMali.so
+libGLESv1_CM_mali.so,shim_glDrawArrays,shim_glDrawArrays,libMali.so
+libGLESv1_CM_mali.so,shim_glDrawElements,shim_glDrawElements,libMali.so
+libGLESv1_CM_mali.so,shim_glDrawTexfOES,shim_glDrawTexfOES,libMali.so
+libGLESv1_CM_mali.so,shim_glDrawTexfvOES,shim_glDrawTexfvOES,libMali.so
+libGLESv1_CM_mali.so,shim_glDrawTexiOES,shim_glDrawTexiOES,libMali.so
+libGLESv1_CM_mali.so,shim_glDrawTexivOES,shim_glDrawTexivOES,libMali.so
+libGLESv1_CM_mali.so,shim_glDrawTexsOES,shim_glDrawTexsOES,libMali.so
+libGLESv1_CM_mali.so,shim_glDrawTexsvOES,shim_glDrawTexsvOES,libMali.so
+libGLESv1_CM_mali.so,shim_glDrawTexxOES,shim_glDrawTexxOES,libMali.so
+libGLESv1_CM_mali.so,shim_glDrawTexxvOES,shim_glDrawTexxvOES,libMali.so
+libGLESv1_CM_mali.so,shim_glEGLImageTargetRenderbufferStorageOES,shim_glEGLImageTargetRenderbufferStorageOES,libMali.so
+libGLESv1_CM_mali.so,shim_glEGLImageTargetTexture2DOES,shim_glEGLImageTargetTexture2DOES,libMali.so
+libGLESv1_CM_mali.so,shim_glEnable,shim_glEnable,libMali.so
+libGLESv1_CM_mali.so,shim_glEnableClientState,shim_glEnableClientState,libMali.so
+libGLESv1_CM_mali.so,shim_glFinish,shim_glFinish,libMali.so
+libGLESv1_CM_mali.so,shim_glFlush,shim_glFlush,libMali.so
+libGLESv1_CM_mali.so,shim_glFogf,shim_glFogf,libMali.so
+libGLESv1_CM_mali.so,shim_glFogfv,shim_glFogfv,libMali.so
+libGLESv1_CM_mali.so,shim_glFogx,shim_glFogx,libMali.so
+libGLESv1_CM_mali.so,shim_glFogxv,shim_glFogxv,libMali.so
+libGLESv1_CM_mali.so,shim_glFramebufferRenderbufferOES,shim_glFramebufferRenderbufferOES,libMali.so
+libGLESv1_CM_mali.so,shim_glFramebufferTexture2DMultisampleEXT,shim_glFramebufferTexture2DMultisampleEXT,libMali.so
+libGLESv1_CM_mali.so,shim_glFramebufferTexture2DOES,shim_glFramebufferTexture2DOES,libMali.so
+libGLESv1_CM_mali.so,shim_glFrontFace,shim_glFrontFace,libMali.so
+libGLESv1_CM_mali.so,shim_glFrustumf,shim_glFrustumf,libMali.so
+libGLESv1_CM_mali.so,shim_glFrustumx,shim_glFrustumx,libMali.so
+libGLESv1_CM_mali.so,shim_glGenBuffers,shim_glGenBuffers,libMali.so
+libGLESv1_CM_mali.so,shim_glGenFramebuffersOES,shim_glGenFramebuffersOES,libMali.so
+libGLESv1_CM_mali.so,shim_glGenRenderbuffersOES,shim_glGenRenderbuffersOES,libMali.so
+libGLESv1_CM_mali.so,shim_glGenTextures,shim_glGenTextures,libMali.so
+libGLESv1_CM_mali.so,shim_glGenVertexArraysOES,shim_glGenVertexArraysOES,libMali.so
+libGLESv1_CM_mali.so,shim_glGenerateMipmapOES,shim_glGenerateMipmapOES,libMali.so
+libGLESv1_CM_mali.so,shim_glGetBooleanv,shim_glGetBooleanv,libMali.so
+libGLESv1_CM_mali.so,shim_glGetBufferParameteriv,shim_glGetBufferParameteriv,libMali.so
+libGLESv1_CM_mali.so,shim_glGetClipPlanef,shim_glGetClipPlanef,libMali.so
+libGLESv1_CM_mali.so,shim_glGetClipPlanex,shim_glGetClipPlanex,libMali.so
+libGLESv1_CM_mali.so,shim_glGetDebugMessageLogKHR,shim_glGetDebugMessageLogKHR,libMali.so
+libGLESv1_CM_mali.so,shim_glGetError,shim_glGetError,libMali.so
+libGLESv1_CM_mali.so,shim_glGetFixedv,shim_glGetFixedv,libMali.so
+libGLESv1_CM_mali.so,shim_glGetFloatv,shim_glGetFloatv,libMali.so
+libGLESv1_CM_mali.so,shim_glGetFramebufferAttachmentParameterivOES,shim_glGetFramebufferAttachmentParameterivOES,libMali.so
+libGLESv1_CM_mali.so,shim_glGetGraphicsResetStatusEXT,shim_glGetGraphicsResetStatusEXT,libMali.so
+libGLESv1_CM_mali.so,shim_glGetIntegerv,shim_glGetIntegerv,libMali.so
+libGLESv1_CM_mali.so,shim_glGetLightfv,shim_glGetLightfv,libMali.so
+libGLESv1_CM_mali.so,shim_glGetLightxv,shim_glGetLightxv,libMali.so
+libGLESv1_CM_mali.so,shim_glGetMaterialfv,shim_glGetMaterialfv,libMali.so
+libGLESv1_CM_mali.so,shim_glGetMaterialxv,shim_glGetMaterialxv,libMali.so
+libGLESv1_CM_mali.so,shim_glGetObjectLabelKHR,shim_glGetObjectLabelKHR,libMali.so
+libGLESv1_CM_mali.so,shim_glGetObjectPtrLabelKHR,shim_glGetObjectPtrLabelKHR,libMali.so
+libGLESv1_CM_mali.so,shim_glGetPointerv,shim_glGetPointerv,libMali.so
+libGLESv1_CM_mali.so,shim_glGetPointervKHR,shim_glGetPointervKHR,libMali.so
+libGLESv1_CM_mali.so,shim_glGetRenderbufferParameterivOES,shim_glGetRenderbufferParameterivOES,libMali.so
+libGLESv1_CM_mali.so,shim_glGetString,shim_glGetString,libMali.so
+libGLESv1_CM_mali.so,shim_glGetTexEnvfv,shim_glGetTexEnvfv,libMali.so
+libGLESv1_CM_mali.so,shim_glGetTexEnviv,shim_glGetTexEnviv,libMali.so
+libGLESv1_CM_mali.so,shim_glGetTexEnvxv,shim_glGetTexEnvxv,libMali.so
+libGLESv1_CM_mali.so,shim_glGetTexParameterfv,shim_glGetTexParameterfv,libMali.so
+libGLESv1_CM_mali.so,shim_glGetTexParameteriv,shim_glGetTexParameteriv,libMali.so
+libGLESv1_CM_mali.so,shim_glGetTexParameterxv,shim_glGetTexParameterxv,libMali.so
+libGLESv1_CM_mali.so,shim_glHint,shim_glHint,libMali.so
+libGLESv1_CM_mali.so,shim_glIsBuffer,shim_glIsBuffer,libMali.so
+libGLESv1_CM_mali.so,shim_glIsEnabled,shim_glIsEnabled,libMali.so
+libGLESv1_CM_mali.so,shim_glIsFramebufferOES,shim_glIsFramebufferOES,libMali.so
+libGLESv1_CM_mali.so,shim_glIsRenderbufferOES,shim_glIsRenderbufferOES,libMali.so
+libGLESv1_CM_mali.so,shim_glIsTexture,shim_glIsTexture,libMali.so
+libGLESv1_CM_mali.so,shim_glIsVertexArrayOES,shim_glIsVertexArrayOES,libMali.so
+libGLESv1_CM_mali.so,shim_glLightModelf,shim_glLightModelf,libMali.so
+libGLESv1_CM_mali.so,shim_glLightModelfv,shim_glLightModelfv,libMali.so
+libGLESv1_CM_mali.so,shim_glLightModelx,shim_glLightModelx,libMali.so
+libGLESv1_CM_mali.so,shim_glLightModelxv,shim_glLightModelxv,libMali.so
+libGLESv1_CM_mali.so,shim_glLightf,shim_glLightf,libMali.so
+libGLESv1_CM_mali.so,shim_glLightfv,shim_glLightfv,libMali.so
+libGLESv1_CM_mali.so,shim_glLightx,shim_glLightx,libMali.so
+libGLESv1_CM_mali.so,shim_glLightxv,shim_glLightxv,libMali.so
+libGLESv1_CM_mali.so,shim_glLineWidth,shim_glLineWidth,libMali.so
+libGLESv1_CM_mali.so,shim_glLineWidthx,shim_glLineWidthx,libMali.so
+libGLESv1_CM_mali.so,shim_glLoadIdentity,shim_glLoadIdentity,libMali.so
+libGLESv1_CM_mali.so,shim_glLoadMatrixf,shim_glLoadMatrixf,libMali.so
+libGLESv1_CM_mali.so,shim_glLoadMatrixx,shim_glLoadMatrixx,libMali.so
+libGLESv1_CM_mali.so,shim_glLoadPaletteFromModelViewMatrixOES,shim_glLoadPaletteFromModelViewMatrixOES,libMali.so
+libGLESv1_CM_mali.so,shim_glLogicOp,shim_glLogicOp,libMali.so
+libGLESv1_CM_mali.so,shim_glMaterialf,shim_glMaterialf,libMali.so
+libGLESv1_CM_mali.so,shim_glMaterialfv,shim_glMaterialfv,libMali.so
+libGLESv1_CM_mali.so,shim_glMaterialx,shim_glMaterialx,libMali.so
+libGLESv1_CM_mali.so,shim_glMaterialxv,shim_glMaterialxv,libMali.so
+libGLESv1_CM_mali.so,shim_glMatrixIndexPointerOES,shim_glMatrixIndexPointerOES,libMali.so
+libGLESv1_CM_mali.so,shim_glMatrixMode,shim_glMatrixMode,libMali.so
+libGLESv1_CM_mali.so,shim_glMultMatrixf,shim_glMultMatrixf,libMali.so
+libGLESv1_CM_mali.so,shim_glMultMatrixx,shim_glMultMatrixx,libMali.so
+libGLESv1_CM_mali.so,shim_glMultiTexCoord4b,shim_glMultiTexCoord4b,libMali.so
+libGLESv1_CM_mali.so,shim_glMultiTexCoord4f,shim_glMultiTexCoord4f,libMali.so
+libGLESv1_CM_mali.so,shim_glMultiTexCoord4x,shim_glMultiTexCoord4x,libMali.so
+libGLESv1_CM_mali.so,shim_glNormal3f,shim_glNormal3f,libMali.so
+libGLESv1_CM_mali.so,shim_glNormal3x,shim_glNormal3x,libMali.so
+libGLESv1_CM_mali.so,shim_glNormalPointer,shim_glNormalPointer,libMali.so
+libGLESv1_CM_mali.so,shim_glObjectLabelKHR,shim_glObjectLabelKHR,libMali.so
+libGLESv1_CM_mali.so,shim_glObjectPtrLabelKHR,shim_glObjectPtrLabelKHR,libMali.so
+libGLESv1_CM_mali.so,shim_glOrthof,shim_glOrthof,libMali.so
+libGLESv1_CM_mali.so,shim_glOrthox,shim_glOrthox,libMali.so
+libGLESv1_CM_mali.so,shim_glPixelStorei,shim_glPixelStorei,libMali.so
+libGLESv1_CM_mali.so,shim_glPointParameterf,shim_glPointParameterf,libMali.so
+libGLESv1_CM_mali.so,shim_glPointParameterfv,shim_glPointParameterfv,libMali.so
+libGLESv1_CM_mali.so,shim_glPointParameterx,shim_glPointParameterx,libMali.so
+libGLESv1_CM_mali.so,shim_glPointParameterxv,shim_glPointParameterxv,libMali.so
+libGLESv1_CM_mali.so,shim_glPointSize,shim_glPointSize,libMali.so
+libGLESv1_CM_mali.so,shim_glPointSizePointerOES,shim_glPointSizePointerOES,libMali.so
+libGLESv1_CM_mali.so,shim_glPointSizex,shim_glPointSizex,libMali.so
+libGLESv1_CM_mali.so,shim_glPolygonOffset,shim_glPolygonOffset,libMali.so
+libGLESv1_CM_mali.so,shim_glPolygonOffsetx,shim_glPolygonOffsetx,libMali.so
+libGLESv1_CM_mali.so,shim_glPopDebugGroupKHR,shim_glPopDebugGroupKHR,libMali.so
+libGLESv1_CM_mali.so,shim_glPopMatrix,shim_glPopMatrix,libMali.so
+libGLESv1_CM_mali.so,shim_glPushDebugGroupKHR,shim_glPushDebugGroupKHR,libMali.so
+libGLESv1_CM_mali.so,shim_glPushMatrix,shim_glPushMatrix,libMali.so
+libGLESv1_CM_mali.so,shim_glQueryMatrixxOES,shim_glQueryMatrixxOES,libMali.so
+libGLESv1_CM_mali.so,shim_glReadPixels,shim_glReadPixels,libMali.so
+libGLESv1_CM_mali.so,shim_glReadnPixelsEXT,shim_glReadnPixelsEXT,libMali.so
+libGLESv1_CM_mali.so,shim_glRenderbufferStorageMultisampleEXT,shim_glRenderbufferStorageMultisampleEXT,libMali.so
+libGLESv1_CM_mali.so,shim_glRenderbufferStorageOES,shim_glRenderbufferStorageOES,libMali.so
+libGLESv1_CM_mali.so,shim_glRotatef,shim_glRotatef,libMali.so
+libGLESv1_CM_mali.so,shim_glRotatex,shim_glRotatex,libMali.so
+libGLESv1_CM_mali.so,shim_glSampleCoverage,shim_glSampleCoverage,libMali.so
+libGLESv1_CM_mali.so,shim_glSampleCoveragex,shim_glSampleCoveragex,libMali.so
+libGLESv1_CM_mali.so,shim_glScalef,shim_glScalef,libMali.so
+libGLESv1_CM_mali.so,shim_glScalex,shim_glScalex,libMali.so
+libGLESv1_CM_mali.so,shim_glScissor,shim_glScissor,libMali.so
+libGLESv1_CM_mali.so,shim_glShadeModel,shim_glShadeModel,libMali.so
+libGLESv1_CM_mali.so,shim_glStencilFunc,shim_glStencilFunc,libMali.so
+libGLESv1_CM_mali.so,shim_glStencilMask,shim_glStencilMask,libMali.so
+libGLESv1_CM_mali.so,shim_glStencilOp,shim_glStencilOp,libMali.so
+libGLESv1_CM_mali.so,shim_glTexCoordPointer,shim_glTexCoordPointer,libMali.so
+libGLESv1_CM_mali.so,shim_glTexEnvf,shim_glTexEnvf,libMali.so
+libGLESv1_CM_mali.so,shim_glTexEnvfv,shim_glTexEnvfv,libMali.so
+libGLESv1_CM_mali.so,shim_glTexEnvi,shim_glTexEnvi,libMali.so
+libGLESv1_CM_mali.so,shim_glTexEnviv,shim_glTexEnviv,libMali.so
+libGLESv1_CM_mali.so,shim_glTexEnvx,shim_glTexEnvx,libMali.so
+libGLESv1_CM_mali.so,shim_glTexEnvxv,shim_glTexEnvxv,libMali.so
+libGLESv1_CM_mali.so,shim_glTexImage2D,shim_glTexImage2D,libMali.so
+libGLESv1_CM_mali.so,shim_glTexParameterf,shim_glTexParameterf,libMali.so
+libGLESv1_CM_mali.so,shim_glTexParameterfv,shim_glTexParameterfv,libMali.so
+libGLESv1_CM_mali.so,shim_glTexParameteri,shim_glTexParameteri,libMali.so
+libGLESv1_CM_mali.so,shim_glTexParameteriv,shim_glTexParameteriv,libMali.so
+libGLESv1_CM_mali.so,shim_glTexParameterx,shim_glTexParameterx,libMali.so
+libGLESv1_CM_mali.so,shim_glTexParameterxv,shim_glTexParameterxv,libMali.so
+libGLESv1_CM_mali.so,shim_glTexSubImage2D,shim_glTexSubImage2D,libMali.so
+libGLESv1_CM_mali.so,shim_glTranslatef,shim_glTranslatef,libMali.so
+libGLESv1_CM_mali.so,shim_glTranslatex,shim_glTranslatex,libMali.so
+libGLESv1_CM_mali.so,shim_glVertexPointer,shim_glVertexPointer,libMali.so
+libGLESv1_CM_mali.so,shim_glViewport,shim_glViewport,libMali.so
+libGLESv1_CM_mali.so,shim_glWeightPointerOES,shim_glWeightPointerOES,libMali.so
+libGLESv2_mali.so,_ZN7android9CallStackC1EPKcii,"android::CallStack::CallStack(char const*, int, int)",libutils.so
+libGLESv2_mali.so,_ZN7android9CallStackD1Ev,android::CallStack::~CallStack(),libutils.so
+libGLESv2_mali.so,__aeabi_unwind_cpp_pr0,__aeabi_unwind_cpp_pr0,libaed.so | libc.so
+libGLESv2_mali.so,__aeabi_unwind_cpp_pr1,__aeabi_unwind_cpp_pr1,libaed.so | libc.so
+libGLESv2_mali.so,__cxa_atexit,__cxa_atexit,libc.so
+libGLESv2_mali.so,__cxa_finalize,__cxa_finalize,libc.so
+libGLESv2_mali.so,shim_glActiveTexture,shim_glActiveTexture,libMali.so
+libGLESv2_mali.so,shim_glAttachShader,shim_glAttachShader,libMali.so
+libGLESv2_mali.so,shim_glBindAttribLocation,shim_glBindAttribLocation,libMali.so
+libGLESv2_mali.so,shim_glBindBuffer,shim_glBindBuffer,libMali.so
+libGLESv2_mali.so,shim_glBindFramebuffer,shim_glBindFramebuffer,libMali.so
+libGLESv2_mali.so,shim_glBindRenderbuffer,shim_glBindRenderbuffer,libMali.so
+libGLESv2_mali.so,shim_glBindTexture,shim_glBindTexture,libMali.so
+libGLESv2_mali.so,shim_glBindVertexArrayOES,shim_glBindVertexArrayOES,libMali.so
+libGLESv2_mali.so,shim_glBlendColor,shim_glBlendColor,libMali.so
+libGLESv2_mali.so,shim_glBlendEquation,shim_glBlendEquation,libMali.so
+libGLESv2_mali.so,shim_glBlendEquationSeparate,shim_glBlendEquationSeparate,libMali.so
+libGLESv2_mali.so,shim_glBlendFunc,shim_glBlendFunc,libMali.so
+libGLESv2_mali.so,shim_glBlendFuncSeparate,shim_glBlendFuncSeparate,libMali.so
+libGLESv2_mali.so,shim_glBufferData,shim_glBufferData,libMali.so
+libGLESv2_mali.so,shim_glBufferSubData,shim_glBufferSubData,libMali.so
+libGLESv2_mali.so,shim_glCheckFramebufferStatus,shim_glCheckFramebufferStatus,libMali.so
+libGLESv2_mali.so,shim_glClear,shim_glClear,libMali.so
+libGLESv2_mali.so,shim_glClearColor,shim_glClearColor,libMali.so
+libGLESv2_mali.so,shim_glClearDepthf,shim_glClearDepthf,libMali.so
+libGLESv2_mali.so,shim_glClearStencil,shim_glClearStencil,libMali.so
+libGLESv2_mali.so,shim_glColorMask,shim_glColorMask,libMali.so
+libGLESv2_mali.so,shim_glCompileShader,shim_glCompileShader,libMali.so
+libGLESv2_mali.so,shim_glCompressedTexImage2D,shim_glCompressedTexImage2D,libMali.so
+libGLESv2_mali.so,shim_glCompressedTexSubImage2D,shim_glCompressedTexSubImage2D,libMali.so
+libGLESv2_mali.so,shim_glCopyTexImage2D,shim_glCopyTexImage2D,libMali.so
+libGLESv2_mali.so,shim_glCopyTexSubImage2D,shim_glCopyTexSubImage2D,libMali.so
+libGLESv2_mali.so,shim_glCreateProgram,shim_glCreateProgram,libMali.so
+libGLESv2_mali.so,shim_glCreateShader,shim_glCreateShader,libMali.so
+libGLESv2_mali.so,shim_glCullFace,shim_glCullFace,libMali.so
+libGLESv2_mali.so,shim_glDebugMessageCallbackKHR,shim_glDebugMessageCallbackKHR,libMali.so
+libGLESv2_mali.so,shim_glDebugMessageControlKHR,shim_glDebugMessageControlKHR,libMali.so
+libGLESv2_mali.so,shim_glDebugMessageInsertKHR,shim_glDebugMessageInsertKHR,libMali.so
+libGLESv2_mali.so,shim_glDeleteBuffers,shim_glDeleteBuffers,libMali.so
+libGLESv2_mali.so,shim_glDeleteFramebuffers,shim_glDeleteFramebuffers,libMali.so
+libGLESv2_mali.so,shim_glDeleteProgram,shim_glDeleteProgram,libMali.so
+libGLESv2_mali.so,shim_glDeleteRenderbuffers,shim_glDeleteRenderbuffers,libMali.so
+libGLESv2_mali.so,shim_glDeleteShader,shim_glDeleteShader,libMali.so
+libGLESv2_mali.so,shim_glDeleteTextures,shim_glDeleteTextures,libMali.so
+libGLESv2_mali.so,shim_glDeleteVertexArraysOES,shim_glDeleteVertexArraysOES,libMali.so
+libGLESv2_mali.so,shim_glDepthFunc,shim_glDepthFunc,libMali.so
+libGLESv2_mali.so,shim_glDepthMask,shim_glDepthMask,libMali.so
+libGLESv2_mali.so,shim_glDepthRangef,shim_glDepthRangef,libMali.so
+libGLESv2_mali.so,shim_glDetachShader,shim_glDetachShader,libMali.so
+libGLESv2_mali.so,shim_glDisable,shim_glDisable,libMali.so
+libGLESv2_mali.so,shim_glDisableVertexAttribArray,shim_glDisableVertexAttribArray,libMali.so
+libGLESv2_mali.so,shim_glDiscardFramebufferEXT,shim_glDiscardFramebufferEXT,libMali.so
+libGLESv2_mali.so,shim_glDrawArrays,shim_glDrawArrays,libMali.so
+libGLESv2_mali.so,shim_glDrawElements,shim_glDrawElements,libMali.so
+libGLESv2_mali.so,shim_glEGLImageTargetRenderbufferStorageOES,shim_glEGLImageTargetRenderbufferStorageOES,libMali.so
+libGLESv2_mali.so,shim_glEGLImageTargetTexture2DOES,shim_glEGLImageTargetTexture2DOES,libMali.so
+libGLESv2_mali.so,shim_glEnable,shim_glEnable,libMali.so
+libGLESv2_mali.so,shim_glEnableVertexAttribArray,shim_glEnableVertexAttribArray,libMali.so
+libGLESv2_mali.so,shim_glFinish,shim_glFinish,libMali.so
+libGLESv2_mali.so,shim_glFlush,shim_glFlush,libMali.so
+libGLESv2_mali.so,shim_glFramebufferRenderbuffer,shim_glFramebufferRenderbuffer,libMali.so
+libGLESv2_mali.so,shim_glFramebufferTexture2D,shim_glFramebufferTexture2D,libMali.so
+libGLESv2_mali.so,shim_glFramebufferTexture2DMultisampleEXT,shim_glFramebufferTexture2DMultisampleEXT,libMali.so
+libGLESv2_mali.so,shim_glFrontFace,shim_glFrontFace,libMali.so
+libGLESv2_mali.so,shim_glGenBuffers,shim_glGenBuffers,libMali.so
+libGLESv2_mali.so,shim_glGenFramebuffers,shim_glGenFramebuffers,libMali.so
+libGLESv2_mali.so,shim_glGenRenderbuffers,shim_glGenRenderbuffers,libMali.so
+libGLESv2_mali.so,shim_glGenTextures,shim_glGenTextures,libMali.so
+libGLESv2_mali.so,shim_glGenVertexArraysOES,shim_glGenVertexArraysOES,libMali.so
+libGLESv2_mali.so,shim_glGenerateMipmap,shim_glGenerateMipmap,libMali.so
+libGLESv2_mali.so,shim_glGetActiveAttrib,shim_glGetActiveAttrib,libMali.so
+libGLESv2_mali.so,shim_glGetActiveUniform,shim_glGetActiveUniform,libMali.so
+libGLESv2_mali.so,shim_glGetAttachedShaders,shim_glGetAttachedShaders,libMali.so
+libGLESv2_mali.so,shim_glGetAttribLocation,shim_glGetAttribLocation,libMali.so
+libGLESv2_mali.so,shim_glGetBooleanv,shim_glGetBooleanv,libMali.so
+libGLESv2_mali.so,shim_glGetBufferParameteriv,shim_glGetBufferParameteriv,libMali.so
+libGLESv2_mali.so,shim_glGetDebugMessageLogKHR,shim_glGetDebugMessageLogKHR,libMali.so
+libGLESv2_mali.so,shim_glGetError,shim_glGetError,libMali.so
+libGLESv2_mali.so,shim_glGetFloatv,shim_glGetFloatv,libMali.so
+libGLESv2_mali.so,shim_glGetFramebufferAttachmentParameteriv,shim_glGetFramebufferAttachmentParameteriv,libMali.so
+libGLESv2_mali.so,shim_glGetGraphicsResetStatusEXT,shim_glGetGraphicsResetStatusEXT,libMali.so
+libGLESv2_mali.so,shim_glGetIntegerv,shim_glGetIntegerv,libMali.so
+libGLESv2_mali.so,shim_glGetObjectLabelKHR,shim_glGetObjectLabelKHR,libMali.so
+libGLESv2_mali.so,shim_glGetObjectPtrLabelKHR,shim_glGetObjectPtrLabelKHR,libMali.so
+libGLESv2_mali.so,shim_glGetPointervKHR,shim_glGetPointervKHR,libMali.so
+libGLESv2_mali.so,shim_glGetProgramBinaryOES,shim_glGetProgramBinaryOES,libMali.so
+libGLESv2_mali.so,shim_glGetProgramInfoLog,shim_glGetProgramInfoLog,libMali.so
+libGLESv2_mali.so,shim_glGetProgramiv,shim_glGetProgramiv,libMali.so
+libGLESv2_mali.so,shim_glGetRenderbufferParameteriv,shim_glGetRenderbufferParameteriv,libMali.so
+libGLESv2_mali.so,shim_glGetShaderInfoLog,shim_glGetShaderInfoLog,libMali.so
+libGLESv2_mali.so,shim_glGetShaderPrecisionFormat,shim_glGetShaderPrecisionFormat,libMali.so
+libGLESv2_mali.so,shim_glGetShaderSource,shim_glGetShaderSource,libMali.so
+libGLESv2_mali.so,shim_glGetShaderiv,shim_glGetShaderiv,libMali.so
+libGLESv2_mali.so,shim_glGetString,shim_glGetString,libMali.so
+libGLESv2_mali.so,shim_glGetTexParameterfv,shim_glGetTexParameterfv,libMali.so
+libGLESv2_mali.so,shim_glGetTexParameteriv,shim_glGetTexParameteriv,libMali.so
+libGLESv2_mali.so,shim_glGetUniformLocation,shim_glGetUniformLocation,libMali.so
+libGLESv2_mali.so,shim_glGetUniformfv,shim_glGetUniformfv,libMali.so
+libGLESv2_mali.so,shim_glGetUniformiv,shim_glGetUniformiv,libMali.so
+libGLESv2_mali.so,shim_glGetVertexAttribPointerv,shim_glGetVertexAttribPointerv,libMali.so
+libGLESv2_mali.so,shim_glGetVertexAttribfv,shim_glGetVertexAttribfv,libMali.so
+libGLESv2_mali.so,shim_glGetVertexAttribiv,shim_glGetVertexAttribiv,libMali.so
+libGLESv2_mali.so,shim_glGetnUniformfvEXT,shim_glGetnUniformfvEXT,libMali.so
+libGLESv2_mali.so,shim_glGetnUniformivEXT,shim_glGetnUniformivEXT,libMali.so
+libGLESv2_mali.so,shim_glHint,shim_glHint,libMali.so
+libGLESv2_mali.so,shim_glIsBuffer,shim_glIsBuffer,libMali.so
+libGLESv2_mali.so,shim_glIsEnabled,shim_glIsEnabled,libMali.so
+libGLESv2_mali.so,shim_glIsFramebuffer,shim_glIsFramebuffer,libMali.so
+libGLESv2_mali.so,shim_glIsProgram,shim_glIsProgram,libMali.so
+libGLESv2_mali.so,shim_glIsRenderbuffer,shim_glIsRenderbuffer,libMali.so
+libGLESv2_mali.so,shim_glIsShader,shim_glIsShader,libMali.so
+libGLESv2_mali.so,shim_glIsTexture,shim_glIsTexture,libMali.so
+libGLESv2_mali.so,shim_glIsVertexArrayOES,shim_glIsVertexArrayOES,libMali.so
+libGLESv2_mali.so,shim_glLineWidth,shim_glLineWidth,libMali.so
+libGLESv2_mali.so,shim_glLinkProgram,shim_glLinkProgram,libMali.so
+libGLESv2_mali.so,shim_glObjectLabelKHR,shim_glObjectLabelKHR,libMali.so
+libGLESv2_mali.so,shim_glObjectPtrLabelKHR,shim_glObjectPtrLabelKHR,libMali.so
+libGLESv2_mali.so,shim_glPixelStorei,shim_glPixelStorei,libMali.so
+libGLESv2_mali.so,shim_glPolygonOffset,shim_glPolygonOffset,libMali.so
+libGLESv2_mali.so,shim_glPopDebugGroupKHR,shim_glPopDebugGroupKHR,libMali.so
+libGLESv2_mali.so,shim_glProgramBinaryOES,shim_glProgramBinaryOES,libMali.so
+libGLESv2_mali.so,shim_glPushDebugGroupKHR,shim_glPushDebugGroupKHR,libMali.so
+libGLESv2_mali.so,shim_glReadPixels,shim_glReadPixels,libMali.so
+libGLESv2_mali.so,shim_glReadnPixelsEXT,shim_glReadnPixelsEXT,libMali.so
+libGLESv2_mali.so,shim_glReleaseShaderCompiler,shim_glReleaseShaderCompiler,libMali.so
+libGLESv2_mali.so,shim_glRenderbufferStorage,shim_glRenderbufferStorage,libMali.so
+libGLESv2_mali.so,shim_glRenderbufferStorageMultisampleEXT,shim_glRenderbufferStorageMultisampleEXT,libMali.so
+libGLESv2_mali.so,shim_glSampleCoverage,shim_glSampleCoverage,libMali.so
+libGLESv2_mali.so,shim_glScissor,shim_glScissor,libMali.so
+libGLESv2_mali.so,shim_glShaderBinary,shim_glShaderBinary,libMali.so
+libGLESv2_mali.so,shim_glShaderSource,shim_glShaderSource,libMali.so
+libGLESv2_mali.so,shim_glStencilFunc,shim_glStencilFunc,libMali.so
+libGLESv2_mali.so,shim_glStencilFuncSeparate,shim_glStencilFuncSeparate,libMali.so
+libGLESv2_mali.so,shim_glStencilMask,shim_glStencilMask,libMali.so
+libGLESv2_mali.so,shim_glStencilMaskSeparate,shim_glStencilMaskSeparate,libMali.so
+libGLESv2_mali.so,shim_glStencilOp,shim_glStencilOp,libMali.so
+libGLESv2_mali.so,shim_glStencilOpSeparate,shim_glStencilOpSeparate,libMali.so
+libGLESv2_mali.so,shim_glTexImage2D,shim_glTexImage2D,libMali.so
+libGLESv2_mali.so,shim_glTexParameterf,shim_glTexParameterf,libMali.so
+libGLESv2_mali.so,shim_glTexParameterfv,shim_glTexParameterfv,libMali.so
+libGLESv2_mali.so,shim_glTexParameteri,shim_glTexParameteri,libMali.so
+libGLESv2_mali.so,shim_glTexParameteriv,shim_glTexParameteriv,libMali.so
+libGLESv2_mali.so,shim_glTexSubImage2D,shim_glTexSubImage2D,libMali.so
+libGLESv2_mali.so,shim_glUniform1f,shim_glUniform1f,libMali.so
+libGLESv2_mali.so,shim_glUniform1fv,shim_glUniform1fv,libMali.so
+libGLESv2_mali.so,shim_glUniform1i,shim_glUniform1i,libMali.so
+libGLESv2_mali.so,shim_glUniform1iv,shim_glUniform1iv,libMali.so
+libGLESv2_mali.so,shim_glUniform2f,shim_glUniform2f,libMali.so
+libGLESv2_mali.so,shim_glUniform2fv,shim_glUniform2fv,libMali.so
+libGLESv2_mali.so,shim_glUniform2i,shim_glUniform2i,libMali.so
+libGLESv2_mali.so,shim_glUniform2iv,shim_glUniform2iv,libMali.so
+libGLESv2_mali.so,shim_glUniform3f,shim_glUniform3f,libMali.so
+libGLESv2_mali.so,shim_glUniform3fv,shim_glUniform3fv,libMali.so
+libGLESv2_mali.so,shim_glUniform3i,shim_glUniform3i,libMali.so
+libGLESv2_mali.so,shim_glUniform3iv,shim_glUniform3iv,libMali.so
+libGLESv2_mali.so,shim_glUniform4f,shim_glUniform4f,libMali.so
+libGLESv2_mali.so,shim_glUniform4fv,shim_glUniform4fv,libMali.so
+libGLESv2_mali.so,shim_glUniform4i,shim_glUniform4i,libMali.so
+libGLESv2_mali.so,shim_glUniform4iv,shim_glUniform4iv,libMali.so
+libGLESv2_mali.so,shim_glUniformMatrix2fv,shim_glUniformMatrix2fv,libMali.so
+libGLESv2_mali.so,shim_glUniformMatrix3fv,shim_glUniformMatrix3fv,libMali.so
+libGLESv2_mali.so,shim_glUniformMatrix4fv,shim_glUniformMatrix4fv,libMali.so
+libGLESv2_mali.so,shim_glUseProgram,shim_glUseProgram,libMali.so
+libGLESv2_mali.so,shim_glValidateProgram,shim_glValidateProgram,libMali.so
+libGLESv2_mali.so,shim_glVertexAttrib1f,shim_glVertexAttrib1f,libMali.so
+libGLESv2_mali.so,shim_glVertexAttrib1fv,shim_glVertexAttrib1fv,libMali.so
+libGLESv2_mali.so,shim_glVertexAttrib2f,shim_glVertexAttrib2f,libMali.so
+libGLESv2_mali.so,shim_glVertexAttrib2fv,shim_glVertexAttrib2fv,libMali.so
+libGLESv2_mali.so,shim_glVertexAttrib3f,shim_glVertexAttrib3f,libMali.so
+libGLESv2_mali.so,shim_glVertexAttrib3fv,shim_glVertexAttrib3fv,libMali.so
+libGLESv2_mali.so,shim_glVertexAttrib4f,shim_glVertexAttrib4f,libMali.so
+libGLESv2_mali.so,shim_glVertexAttrib4fv,shim_glVertexAttrib4fv,libMali.so
+libGLESv2_mali.so,shim_glVertexAttribPointer,shim_glVertexAttribPointer,libMali.so
+libGLESv2_mali.so,shim_glViewport,shim_glViewport,libMali.so

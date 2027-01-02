@@ -1,0 +1,6 @@
+on fs
+    mount_all /fstab.mt8121
+
+on post-fs-data
+    mkdir /data/vendor 0771 root root
+    mkdir /data/vendor/wifi 0770 wifi wifi

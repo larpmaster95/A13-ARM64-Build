@@ -1,0 +1,4 @@
+/dev/graphics/fb0 0660 system graphics
+/dev/mtkfb_vsync 0660 system graphics
+/dev/mali0 0660 system graphics
+/dev/ion 0660 system graphics

@@ -1,6 +1,40 @@
-# Alpha 6 offline native capacity lab
-Add both files (`alpha6_capacity.py` and `.github/workflows/alpha6.yml`) to the existing private repository, without replacing Alpha 5. Run **A13 Alpha 6 - offline native capacity** with the defaults. The source is the completed Alpha 5 run 47844132006 attempt 1, pinned by its archive and all four image checksums. The old artifact must still exist. No firmware release changes or new uploads are necessary while it exists.
+# Lenovo A5500-F • Android 9 bring-up
 
-This converts system, product and system_ext using 4 KiB LZ4HC legacy compression on the hosted Linux runner, validates feature bits and compares file hashes, uid/gid, modes, xattrs, symlink destinations and hardlink relationships with read-only mounts. Vendor stays unchanged and ODM's observed allocation and a conservative 64 MiB reserve are included in capacity accounting. No `super.img`, boot image, AVB changes, authentication changes, flashing or device modifications are performed. The report is uploaded even when conversion fails after report initialization. A passing report is not proof of compatibility with the older device kernel, first-stage mounts, or verified boot. The existing stock fstab only specifies ext4. Do not flash the output.
+Experimental LineageOS 16.0 device tree for the Wi-Fi tablet only. No bootable ROM or OTA has been validated. CI tests host tools and product inputs and publishes device source only.
 
-If the old artifact expired, download the original Alpha 5 candidate again from your saved copy or rebuild it in the existing workflow. A different archive hash requires independent review of its new diagnostics; do not simply disable hash checks.
+## Target
+
+- MT8121 on the MT6582 platform, ARMv7 Cortex-A7, 32-bit Binder, 1 GB RAM.
+- Wi-Fi mini tablet product with Android low-memory defaults and 800 × 1280 display at 213 dpi.
+- Stock A5500F_A442_000_013_140526_ROW kernel as an initial compatibility probe.
+- The stock kernel and recovery share an identical 3.4.67 kernel payload. Lenovo's 201511 archive (SHA-256 c9f2f3a7d5f3df7d722ca58dc463ffc4f58a257fd7c100bd42e4252b9aa9a5f1) omits the top-level mediatek and out trees targeted by kernel/mediatek symlinks. It cannot independently reproduce lvp5_row_wifionly.
+
+## Linux build attempt
+
+Use an isolated, adequately provisioned LineageOS 16 build host with repo, Python 3 for the host tools, and the legacy Android Pie build dependencies. Start inside a new, empty source directory. The manifest sync is large.
+
+```bash
+repo init -u https://github.com/LineageOS/android.git -b lineage-16.0 --depth=1
+repo sync -c -j4 --no-tags
+git clone --single-branch -b lenovo-a5500f-lineage-16.0 https://github.com/larpmaster95/A13-ARM64-Build.git device/lenovo/a5500f
+bash device/lenovo/a5500f/tools/build.sh /absolute/path/to/stock/boot.img
+```
+
+The build checks the exact stock SHA-256 and byte-identical repack, prepares a local kernel, then requests ramdisk and systemimage. Only the custom packing step produces the MTK ROOTFS container. Generic bootimage output is unsuitable. The script checks expanded system size and boot size. No firmware binaries are redistributed. Do not flash these development outputs.
+
+## Local checks from this directory
+
+```bash
+python3 -m unittest discover -s tests -v
+python3 tools/mtk.py /absolute/path/to/stock/boot.img
+python3 tools/compare.py /path/to/system/lib /path/to/vendor/lib > comparison.csv
+```
+
+The comparison uses GNU readelf and the stock 631-name import baseline. Name matches cannot prove ABI or runtime compatibility.
+
+## Unresolved work
+
+1. Verify kernel binder, namespaces, SELinux and seccomp filter compatibility with Pie. No kernel configuration was embedded in the stock image. Keep enforcement enabled.
+2. Confirm early init device nodes and MTK mount handling. Live cache and data use mmcblk0p7 and p8. The recovery template instead points to protect_f and protect_s. Do not reuse it. The USRDATA and BMTPOOL scatter entries also differ from the running tablet. Recovery, formatting and OTA packaging are intentionally excluded.
+3. Validate the software display path and HWC adapter. Mali r4p0 and MTK's composer require legacy graphics interfaces. Wi-Fi, Bluetooth, audio, sensors, camera, USB, charging and device SELinux policy still need board integration.
+4. Check that the actual build fits 1,224 MiB of system and 16 MiB of boot. No hardware boot test has run.
