@@ -39,3 +39,12 @@ class Device(unittest.TestCase):
             rows=list(csv.reader(f))[1:]
         self.assertEqual(len({r[1] for r in rows}),631)
         self.assertEqual(len(rows),907)
+
+class Providers(unittest.TestCase):
+    def test_names(self):
+        from provider_names import valid
+        with (ROOT/'reference/graphics.csv').open() as f:
+            names={p for row in list(csv.reader(f))[1:] for p in row[3].split(' | ')}
+        self.assertIn('libstdc++.so',names)
+        self.assertTrue(all(map(valid,names)))
+        self.assertFalse(valid('lib/../x.so'))

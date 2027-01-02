@@ -3,6 +3,7 @@ import csv,sys,subprocess as sp,json,re
 from pathlib import Path
 from collections import defaultdict
 from check_system import LIMIT,expanded
+from provider_names import valid
 image,folder,out=map(Path,sys.argv[1:])
 folder.mkdir()
 out.mkdir()
@@ -16,7 +17,7 @@ with open('reference/graphics.csv') as f:
     rows=list(csv.reader(f))[1:]
 providers={p for r in rows for p in r[3].split(' | ')}
 for p in sorted(providers):
-    if not re.fullmatch(r'lib[\w.]+[.]so',p): raise ValueError(p)
+    if not valid(p): raise ValueError(p)
     debug('dump '+prefix+'/lib/'+p+' '+str(folder/p))
 assert (folder/'libc.so').read_bytes()[:6]==b'\x7fELF\x01\x01'
 assert (folder/'libc.so').read_bytes()[18:20]==b'\x28\0'
@@ -41,6 +42,10 @@ def field(k):return int(re.search('^'+k+r':\s+(\d+)',sb,re.M)[1])
 block=field('Block size')
 used=(field('Block count')-field('Free blocks'))*block
 summary=dict(sdk=28,arm32=True,build=next((s for s in props.splitlines() if s.startswith('ro.build.display.id=')),''),image_bytes=size,allocated=used,partition=LIMIT,oversize=max(0,size-LIMIT),direct_missing=len(missing),remaining=len(set().union(*remaining.values())),by_provider={k:len(v) for k,v in remaining.items()})
+estimate=sp.run(['resize2fs','-P',str(image)],capture_output=True,text=True)
+minimum=re.search(r'Estimated minimum size of the filesystem: (\d+)',estimate.stdout)
+if minimum:
+    summary['estimated_minimum_bytes']=int(minimum[1])*block
 print('PIE_RESULT',json.dumps(summary))
 for k,v in remaining.items():print('ABI_GAP',k, *sorted(v)[:20])
 (out/'summary.json').write_text(json.dumps(summary,indent=2)+'\n')
