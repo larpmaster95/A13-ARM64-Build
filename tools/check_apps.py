@@ -23,9 +23,20 @@ def verified_signer(apk):
     text=subprocess.check_output(['apksigner','verify','--min-sdk-version','28',
         '--max-sdk-version','28','--print-certs',apk],text=True)
     # Source-stamp certificates do not identify Android package signers.
-    certs=re.findall(r'^Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]{64})[ \t]*$',text,re.M)
-    if len(certs)!=1:raise ValueError('Expected a single signing certificate')
-    return certs[0].lower()
+    lines=[line.strip() for line in text.splitlines() if 'certificate SHA-256 digest:' in line]
+    certs=set()
+    for line in lines:
+        if not line.startswith('Signer '):continue
+        prefix,_,digest=line.partition(' certificate SHA-256 digest: ')
+        if not re.fullmatch('[0-9a-fA-F]{64}',digest):
+            raise ValueError('Unrecognized signer output '+line)
+        number=re.search(r'#(\d+)',prefix)
+        if number and number[1]!='1':raise ValueError('Multiple signing identities')
+        bounds=re.search(r'minSdkVersion=(\d+), maxSdkVersion=(\d+)',prefix)
+        if bounds and not int(bounds[1])<=28<=int(bounds[2]):continue
+        certs.add(digest.lower())
+    if len(certs)!=1:raise ValueError('Unexpected API 28 signer records '+str(lines))
+    return certs.pop()
 
 def check_signatures(root,files):
     certs={verified_signer(root / rel) for rel in files.values()}

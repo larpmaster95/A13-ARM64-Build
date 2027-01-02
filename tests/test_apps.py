@@ -91,3 +91,9 @@ class SignatureCheck(unittest.TestCase):
             with patch('check_apps.subprocess.check_output',return_value=output):
                 with self.assertRaises(ValueError):
                     check_apps.verified_signer('sample.apk')
+
+    def test_sdk_signer_ranges(self):
+        a='Signer (minSdkVersion=24, maxSdkVersion=32) certificate SHA-256 digest: '+'a'*64+'\n'
+        b='Signer (minSdkVersion=33, maxSdkVersion=35) certificate SHA-256 digest: '+'b'*64+'\n'
+        with patch('check_apps.subprocess.check_output',return_value=a+b):
+            self.assertEqual(check_apps.verified_signer('sample.apk'),'a'*64)

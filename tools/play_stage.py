@@ -10,6 +10,12 @@ MODULES={
     'Core/vending-arm.tar.lz':('Phonesky','com.android.vending'),
 }
 
+APK_HASHES={
+    'Phonesky':'39d7ace7118a2bd75216610d7a1806f68fa55bce92e503f17d30cc222c78df4d',
+    'PrebuiltGmsCore':'bcfc3c72bf94f02eca86ab118b8cc1c6fa31c4b97ad8cf594b087e8a7deb40e9',
+    'GoogleServicesFramework':'ca12b2320860e5dcda427b47c8edaeae8565b44a716e9299777f44a18077e2c8',
+}
+
 def select(names):
     if len(names)==1:return names[0]
     def dpis(name):
@@ -52,6 +58,7 @@ def extract(archive,root,mtg=None):
                 raise ValueError('Unexpected package for '+name)
             sdk=re.search(r"^sdkVersion:'(\d+)'",badging,re.M)
             if sdk and int(sdk[1])>28:raise ValueError('Incompatible minSdk')
+            if digest(path)!=APK_HASHES[name]:raise ValueError('APK changed: '+name)
             signer=verified_signer(path)
             if signer!=EXPECTED_SIGNER:raise ValueError('Unexpected signing certificate')
             result[name]=dict(package=package,variant=member,bytes=path.stat().st_size,
