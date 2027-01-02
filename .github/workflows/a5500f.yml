@@ -43,41 +43,24 @@ jobs:
           name: a5500f-device-source
           path: a5500f-device-source.zip
   pie-reference:
-    needs: play-store-budget
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: sudo apt-get update -qq && sudo apt-get install -y android-sdk-libsparse-utils e2fsprogs
-      - uses: actions/download-artifact@v4
-        with:
-          name: a5500f-pico-inventory
-      - name: Measure verified ARM32 Pie system and compare dynamic exports
-        run: bash tools/donor.sh
+      - run: sudo apt-get update -qq && sudo apt-get install -y android-sdk-libsparse-utils e2fsprogs lzip
+      - name: Check verified Pie reference and stage three signed Google APKs offline
+        run: |
+          sdk=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          export PATH="$sdk:$PATH"
+          command -v apksigner
+          command -v aapt
+          bash tools/donor.sh
       - uses: actions/upload-artifact@v4
         with:
           name: a5500f-pie-comparison
-          path: report/
-  play-store-budget:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Check build host capacity and Open GApps inputs
-        run: |
-          df -h .
-          for project in all arm; do
-            git ls-remote https://gitlab.opengapps.org/opengapps/$project.git refs/heads/master || echo "Unavailable Google package source $project"
-          done
-      - run: sudo apt-get update -qq && sudo apt-get install -y lzip
-      - run: bash tools/pico.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: a5500f-pico-inventory
           path: |
+            report/
             pico.json
             play-budget.json

@@ -33,3 +33,11 @@ class GooglePackages(unittest.TestCase):
                 (root/'app/com.android.vending.apk').touch()
                 with self.assertRaisesRegex(ValueError,'Duplicate'):
                     check_apps.verify(root,'aapt')
+
+class Variants(unittest.TestCase):
+    def test_dpi(self):
+        from play_stage import select
+        self.assertEqual(select(['nodpi/store.apk']),'nodpi/store.apk')
+        candidates=['./160/core.apk','./240-320/core.apk','./480/core.apk']
+        self.assertEqual(select(candidates),candidates[1])
+        with self.assertRaises(ValueError):select(['other/a.apk','other/b.apk'])

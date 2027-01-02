@@ -39,8 +39,11 @@ with tempfile.TemporaryDirectory() as td:
         evidence.update(fit=True,free_bytes=free,ext4_check="passed")
     (report/'fit.json').write_text(json.dumps(evidence,indent=2)+'\n')
     print('FIT_RESULT',evidence)
-    # Budget test only. Use inert, non-sparse data instead of republishing APKs.
-    if evidence['fit'] and Path('play-budget.json').exists():
+    # Private temporary copy only. No APK or image is uploaded.
+    if not evidence['fit']:raise ValueError('Reference resize failed')
+    if len(sys.argv)==4:
+        from play_stage import extract,stage
+        packages=extract(Path(sys.argv[3]),Path(td))
         def space():
             sb=run('dumpe2fs','-h',p).stdout
             return int(re.search(r'Free blocks:\s+(\d+)',sb)[1])*block
@@ -54,31 +57,14 @@ with tempfile.TemporaryDirectory() as td:
                 if mode.startswith('04'):drop(item)
                 elif mode.startswith(('10','12')):debug('rm '+item,True)
             debug('rmdir '+directory,True)
-        sizes=json.loads(Path('play-budget.json').read_text())
-        if set(sizes)!={'GoogleServicesFramework','PrebuiltGmsCore','Phonesky'} or not all(0<n<200000000 for n in sizes.values()):
-            raise ValueError('Invalid budget')
+        sizes={name:r['bytes'] for name,r in packages.items()}
         reserve=16*1024**2
         target=sum(sizes.values())
         removed=[]
         for name in ['Eleven','Gallery2','Recorder','AudioFX','Etar','Calendar','DeskClock','ExactCalculator','Jelly','Email','Exchange2','Music','LiveWallpapers','WallpaperPicker']:
-            if space()>=target+reserve:break
-            for base in ['/app','/priv-app']:
-                folder=base+'/'+name
-                if 'Type: directory' in debug('stat '+folder):
-                    drop(folder)
-                    removed.append(folder)
+            if space()<=target+block*32:raise ValueError('No room for the Google APKs')
+        stage(p,Path(td),packages)
         check()
-        stats=dict(apk_budget_bytes=target,free_after_omissions=space(),omitted=removed,allocation_test=False)
-        if space()>target+block*32:
-            for name,n in sizes.items():
-                data=Path(td)/name
-                with data.open('wb') as f:
-                    for _ in range(n//1048576): f.write(b'x'*1048576)
-                    f.write(b'x'*(n%1048576))
-                debug('write '+str(data)+' /'+name+'.budget',True)
-                if 'Size: '+str(n) not in debug('stat /'+name+'.budget'):
-                    raise ValueError('Cannot allocate '+name)
-            check()
-            stats.update(allocation_test=True,remaining_bytes=space())
+        stats.update(allocation_test=True,remaining_bytes=space(),packages=packages,boot_tested=False)
         print('PLAY_FIT',stats)
         (report/'play-fit.json').write_text(json.dumps(stats,indent=2)+'\n')
