@@ -1,0 +1,62 @@
+name: A13 ColorOS 16 compatibility R1
+on:
+  push:
+    branches: [a13-glass-donor-audit]
+    paths: ['.github/workflows/a13-color16-compat.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate inventory on small fixture
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq e2fsprogs binutils
+          mkdir -p fixture/system/etc/selinux/mapping fixture/system/etc/init/hw fixture/system/bin fixture/system/apex
+          printf '(genfscon sysfs / (u object_r sysfs ((s0) (s0))))\n' > fixture/system/etc/selinux/mapping/31.0.cil
+          printf 'on property:sys.usb.config=adb\n    start adbd\n' > fixture/system/etc/init/hw/init.usb.rc
+          cp /bin/true fixture/system/bin/bpfloader
+          truncate -s 24M fixture.img
+          mke2fs -q -t ext4 -d fixture fixture.img
+          python3 glass/inventory.py fixture.img > fixture.json
+          python3 - <<'PY'
+          import json
+          obj=json.load(open('fixture.json'))
+          p={x['path']:x for x in obj['targets']}
+          assert p['/system/bin/bpfloader']['present']
+          assert p['/system/bin/bpfloader']['elf']
+          assert p['/system/etc/init/hw/init.usb.rc']['counts']['adb_service_start']==1
+          assert any(x['name']=='31.0.cil' for x in obj['mapping_files'])
+          assert not p['/system/apex/com.android.tethering.apex']['present']
+          print('Fixture checks passed')
+          PY
+          rm -rf fixture fixture.img fixture.json
+      - name: Fetch exact known ColorOS 16 donor
+        run: |
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 1200 -o donor.zip 'https://downloads.sourceforge.net/project/mystic-gsi-updates/ColorOS/Coloros-RE5C94L1-16-1765293415996-AB-20260105-MysticGSI.zip'
+          echo '32dde24381be3344ae79b7a55085829f300b55a91a62f29a78b36e5267d18840  donor.zip' | sha256sum -c -
+          python3 - <<'PY'
+          import zipfile, shutil
+          with zipfile.ZipFile('donor.zip') as z:
+              with z.open('system.img') as f, open('system.img','wb') as out:
+                  shutil.copyfileobj(f,out,16*1024*1024)
+          PY
+          rm donor.zip
+          echo '596a6e35820adf6fa36d80c2939ea0ae09593e53a88b7038ca257fd29bf0cba0  system.img' | sha256sum -c -
+      - name: Inspect exact BPF, USB, ADB and policy layouts
+        run: |
+          python3 glass/inventory.py system.img | tee color16-compat.json
+          rm -f system.img
+      - name: Save metadata report only
+        uses: actions/upload-artifact@v4
+        with:
+          name: A13-ColorOS16-compat-R1
+          path: color16-compat.json
+          if-no-files-found: error
+          retention-days: 14
