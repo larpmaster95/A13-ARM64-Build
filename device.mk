@@ -1,4 +1,6 @@
 GAPPS_VARIANT := pico
+# Retain the store and services. Omit optional speech and migration tools.
+GAPPS_EXCLUDED_PACKAGES += GoogleTTS AndroidMigratePrebuilt GoogleFeedback Turbo
 LOCAL_PATH := device/lenovo/a5500f
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/rootdir/init.mt8121.rc:root/init.mt8121.rc \

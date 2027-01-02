@@ -26,3 +26,6 @@ TARGET_SCREEN_HEIGHT := 1280
 TARGET_USES_HWC2 := true
 USE_OPENGL_RENDERER := true
 # No vendor partition, no system-as-root, no userdata image.
+
+# Store app dex caches on data rather than embedding one per APK in system.
+WITH_DEXPREOPT_BOOT_IMG_AND_SYSTEM_SERVER_ONLY := true

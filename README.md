@@ -1,6 +1,6 @@
 # Lenovo A5500-F • Android 9 bring-up
 
-Experimental LineageOS 16.0 device tree for the Wi-Fi tablet only. No bootable ROM or OTA has been validated. CI tests host tools and product inputs and publishes device source only.
+Experimental LineageOS 16.0 device tree for the Wi-Fi tablet only. No bootable ROM or OTA has been validated. CI runs component tests and publishes source, the compatibility library and measurements. There is no flashable output.
 
 ## Target
 
@@ -11,12 +11,15 @@ Experimental LineageOS 16.0 device tree for the Wi-Fi tablet only. No bootable R
 
 ## Linux build attempt
 
-Use an isolated, adequately provisioned LineageOS 16 build host with repo, Python 3 for the host tools, and the legacy Android Pie build dependencies. Start inside a new, empty source directory. The manifest sync is large.
+Use an isolated, adequately provisioned LineageOS 16 build host with repo, Git LFS installed and enabled, Python 3 for the host tools, and the legacy Android Pie build dependencies. Start inside a new, empty source directory. The manifest sync is large.
 
 ```bash
 repo init -u https://github.com/LineageOS/android.git -b lineage-16.0 --depth=1
-repo sync -c -j4 --no-tags
 git clone --single-branch -b lenovo-a5500f-lineage-16.0 https://github.com/larpmaster95/A13-ARM64-Build.git device/lenovo/a5500f
+mkdir -p .repo/local_manifests
+cp device/lenovo/a5500f/manifests/opengapps.xml .repo/local_manifests/
+git lfs version
+repo sync -c -j4 --no-tags
 bash device/lenovo/a5500f/tools/build.sh /absolute/path/to/stock/boot.img
 ```
 
@@ -50,3 +53,11 @@ Source https://sourceforge.net/projects/andyyan-gsi/files/lineage-16.x/lineage-1
 The unmodified reference is 1,313,583,104 bytes. The stock partition holds 1,283,457,024 bytes. CI makes a temporary copy, attempts an exact-size resize with all apps intact, and checks filesystem integrity before and after a successful resize. The estimate remained unchanged after omitting eight optional apps in a previous discarded trial. Read fit.json for the outcome, including any resize failure. Only the measurement report is retained. This tests space, not Android runtime behavior.
 
 The first comparison found 21 unmatched names assuming the private Lenovo providers are retained. The compatibility library implements three 32-bit atomic helpers and __isnanf. The device build stages the library. It is not linked into any Lenovo binary. The other 17 names and runtime integration remain open. In particular, do not substitute empty BufferQueue or GraphicBuffer constructors.
+
+## Google apps
+
+The intended private source build uses Open GApps Pico for ARM, excluding optional speech, feedback, migration and Turbo modules. The Play Store is Phonesky. The build checks the staging tree for com.android.vending, com.google.android.gms and com.google.android.gsf using aapt. This checks package presence only. Google sign-in and device certification are unverified. Do not publish proprietary packages without redistribution rights.
+
+CI checks the SHA-256 of the Open GApps ARM 9.0 Pico 20220215 release, inventories APK lengths without running the installer, then tries fitting inert files the size of the largest variant of each core APK in a temporary copy of the reference filesystem. The trial may omit optional applications and checks ext4 integrity. It does not install APKs. The complete package set, privileges, vendor libraries and compiled output can require more space. See play-fit.json for the exact omissions and outcome.
+
+Source https://github.com/opengapps/aosp_build
