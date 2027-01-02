@@ -22,7 +22,8 @@ def verify(root, aapt):
 def verified_signer(apk):
     text=subprocess.check_output(['apksigner','verify','--min-sdk-version','28',
         '--max-sdk-version','28','--print-certs',apk],text=True)
-    certs=re.findall(r'certificate SHA-256 digest: ([0-9a-fA-F]{64})',text)
+    # Source-stamp certificates do not identify Android package signers.
+    certs=re.findall(r'^Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]{64})[ \t]*$',text,re.M)
     if len(certs)!=1:raise ValueError('Expected a single signing certificate')
     return certs[0].lower()
 

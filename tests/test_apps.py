@@ -81,3 +81,13 @@ class SignatureCheck(unittest.TestCase):
         with patch('check_apps.subprocess.check_output',side_effect=subprocess.CalledProcessError(1,['apksigner'])):
             with self.assertRaises(subprocess.CalledProcessError):
                 check_apps.verified_signer('broken.apk')
+
+    def test_distinguishes_source_stamp_from_package_signer(self):
+        a='Signer #1 certificate SHA-256 digest: '+'a'*64+'\n'
+        b='Source Stamp Signer certificate SHA-256 digest: '+'b'*64+'\n'
+        with patch('check_apps.subprocess.check_output',return_value=a+b):
+            self.assertEqual(check_apps.verified_signer('sample.apk'),'a'*64)
+        for output in (b,a+a.replace('#1','#2')):
+            with patch('check_apps.subprocess.check_output',return_value=output):
+                with self.assertRaises(ValueError):
+                    check_apps.verified_signer('sample.apk')
