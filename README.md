@@ -38,3 +38,9 @@ The comparison uses GNU readelf and the stock 631-name import baseline. Name mat
 2. Confirm early init device nodes and MTK mount handling. Live cache and data use mmcblk0p7 and p8. The recovery template instead points to protect_f and protect_s. Do not reuse it. The USRDATA and BMTPOOL scatter entries also differ from the running tablet. Recovery, formatting and OTA packaging are intentionally excluded.
 3. Validate the software display path and HWC adapter. Mali r4p0 and MTK's composer require legacy graphics interfaces. Wi-Fi, Bluetooth, audio, sensors, camera, USB, charging and device SELinux policy still need board integration.
 4. Check that the actual build fits 1,224 MiB of system and 16 MiB of boot. No hardware boot test has run.
+
+## Pie reference measurement
+
+The second CI job checks Andy Yan's 2019-10-17 ARM A-only vanilla LineageOS 16.0 image against its published SHA-256. It uses read-only debugfs to compare 32-bit exports. No proprietary binaries or downloadable ROM are included in the report. The remaining-symbol model assumes the original Lenovo Mali, M4U, GLES and display processing providers are retained. It does not guarantee those providers can load or that any of their transitive dependencies work. A Treble image is only a framework reference for this pre-Treble device.
+
+Source https://sourceforge.net/projects/andyyan-gsi/files/lineage-16.x/lineage-16.0-20191017-UNOFFICIAL-treble_arm_avN.img.xz/download

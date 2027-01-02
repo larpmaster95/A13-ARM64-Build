@@ -28,3 +28,17 @@ jobs:
         with:
           name: a5500f-device-source
           path: a5500f-device-source.zip
+  pie-reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y android-sdk-libsparse-utils e2fsprogs
+      - name: Measure verified ARM32 Pie system and compare dynamic exports
+        run: bash tools/donor.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: a5500f-pie-comparison
+          path: report/
