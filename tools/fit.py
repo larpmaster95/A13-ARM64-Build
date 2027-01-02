@@ -15,16 +15,6 @@ with tempfile.TemporaryDirectory() as td:
         r=run('e2fsck','-fn',p)
         if r.returncode:
             raise ValueError(r.stdout[-800:])
-    def files(directory):
-        for line in debug('ls -p '+directory).splitlines():
-            a=line.split('/')
-            if len(a)>=7 and a[5] not in ('.','..','') and re.fullmatch(r'[.a-zA-Z0-9_+-]+',a[5]):
-                yield directory+'/'+a[5],a[2]
-    def drop(directory):
-        for item,mode in files(directory):
-            if mode.startswith('04'):drop(item)
-            elif mode.startswith(('10','12')): debug('rm '+item,True)
-        debug('rmdir '+directory,True)
     def estimate():
         s=run('resize2fs','-P',p).stdout
         match=re.search(r'filesystem: (\d+)',s)
@@ -32,21 +22,20 @@ with tempfile.TemporaryDirectory() as td:
     sb=run('dumpe2fs','-h',p).stdout
     block=int(re.search(r'Block size:\s+(\d+)',sb)[1])
     check()
-    removed=[]
-    for name in ['Eleven','Jelly','Recorder','Gallery2','AudioFX','Etar','Calendar','DeskClock','ExactCalculator']:
-        if (estimate() or LIMIT+1) <= LIMIT: break
-        for base in ['/app','/priv-app','/system/app','/system/priv-app']:
-            folder=base+'/'+name
-            if 'Type: directory' in debug('stat '+folder):
-                drop(folder)
-                removed.append(folder)
-    print('TRIAL_REMOVED',removed,'minimum',estimate(),flush=True)
-    check()
-    r=run('resize2fs',p,str(LIMIT//block))
-    print(r.stdout)
-    if r.returncode:raise ValueError('resize failed')
-    check()
-    if p.stat().st_size!=LIMIT:raise ValueError('size mismatch')
-    evidence=dict(bytes=LIMIT,omitted=removed,ext4_check='passed',boot_tested=False)
+    # The estimate is conservative. Attempt the actual operation only on the
+    # temporary duplicate. A failed or inconsistent copy is always discarded.
+    print("Initial estimated minimum",estimate(),flush=True)
+    r=run("resize2fs","-f",p,str(LIMIT//block))
+    print(r.stdout,flush=True)
+    evidence=dict(original_bytes=img.stat().st_size,target=LIMIT,boot_tested=False,omitted=[])
+    if r.returncode:
+        evidence["fit"]=False
+        evidence["reason"]=r.stdout.strip()
+    else:
+        check()
+        if p.stat().st_size!=LIMIT:raise ValueError("size mismatch")
+        after=run("dumpe2fs","-h",p).stdout
+        free=int(re.search(r"Free blocks:\s+(\d+)",after)[1])*block
+        evidence.update(fit=True,free_bytes=free,ext4_check="passed")
     (report/'fit.json').write_text(json.dumps(evidence,indent=2)+'\n')
     print('FIT_RESULT',evidence)
