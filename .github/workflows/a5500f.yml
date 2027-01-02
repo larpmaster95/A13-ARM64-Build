@@ -22,6 +22,20 @@ jobs:
           for path in android_build/lineage-16.0/target/product/full_base.mk android_build/lineage-16.0/target/product/go_defaults.mk android_vendor_lineage/lineage-16.0/config/common_mini_tablet_wifionly.mk; do
             curl --retry 3 --fail --silent --show-error "https://raw.githubusercontent.com/LineageOS/$path" -o /dev/null
           done
+      - name: Test C functions and cross-compile ARMv7 compatibility library
+        run: |
+          set -eu
+          cc -O2 -Wall -Werror -fno-builtin -pthread tests/functions.c -o "$RUNNER_TEMP/test"
+          "$RUNNER_TEMP/test"
+          ndk="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          "$ndk/armv7a-linux-androideabi28-clang" -shared -fPIC -O2 -Wall -Werror -Wl,-soname,liba5500f_compat.so compat/legacy.c -o "$RUNNER_TEMP/liba5500f_compat.so"
+          for sym in android_atomic_inc android_atomic_dec android_atomic_acquire_load __isnanf; do
+            readelf -Ws "$RUNNER_TEMP/liba5500f_compat.so" | grep -w "$sym"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: a5500f-armv7-compat
+          path: ${{ runner.temp }}/liba5500f_compat.so
       - name: Archive device source
         run: git archive --format=zip -o a5500f-device-source.zip HEAD
       - uses: actions/upload-artifact@v4

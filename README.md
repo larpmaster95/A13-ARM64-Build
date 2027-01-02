@@ -44,3 +44,9 @@ The comparison uses GNU readelf and the stock 631-name import baseline. Name mat
 The second CI job checks Andy Yan's 2019-10-17 ARM A-only vanilla LineageOS 16.0 image against its published SHA-256. It uses read-only debugfs to compare 32-bit exports. No proprietary binaries or downloadable ROM are included in the report. The remaining-symbol model assumes the original Lenovo Mali, M4U, GLES and display processing providers are retained. It does not guarantee those providers can load or that any of their transitive dependencies work. A Treble image is only a framework reference for this pre-Treble device.
 
 Source https://sourceforge.net/projects/andyyan-gsi/files/lineage-16.x/lineage-16.0-20191017-UNOFFICIAL-treble_arm_avN.img.xz/download
+
+## Size and C compatibility trials
+
+The unmodified reference is 1,313,583,104 bytes. The stock partition holds 1,283,457,024 bytes. CI makes a temporary copy, tries omitting optional app folders one by one based on the ext4 minimum estimate, and checks filesystem integrity before and after resizing. Only the measurement report is retained. This tests space, not Android runtime behavior.
+
+The first comparison found 21 unmatched names assuming the private Lenovo providers are retained. The compatibility library implements three 32-bit atomic helpers and __isnanf. The device build stages the library. It is not linked into any Lenovo binary. The other 17 names and runtime integration remain open. In particular, do not substitute empty BufferQueue or GraphicBuffer constructors.

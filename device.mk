@@ -26,3 +26,6 @@ PRODUCT_PACKAGES += \
     android.hardware.health@2.0-service \
     android.hardware.light@2.0-service \
     android.hardware.light@2.0-impl
+
+# Staged for ABI testing. Legacy consumers still require integration.
+PRODUCT_PACKAGES += liba5500f_compat

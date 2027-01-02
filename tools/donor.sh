@@ -19,3 +19,4 @@ else
   mv "$work/input" "$work/system.img"
 fi
 python3 tools/inspect_pie.py "$work/system.img" "$work/lib" report
+python3 tools/fit.py "$work/system.img" report
