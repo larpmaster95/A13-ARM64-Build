@@ -1,0 +1,61 @@
+name: A13 ColorOS USB repair tests
+on:
+  push:
+    branches: [a13-glass-donor-audit]
+    paths: ['.github/workflows/a13-glass-usb-tests.yml', 'glass/usb_compat.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test exact-length inode edit and preservation
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq e2fsprogs
+          python3 - <<'PY'
+          import hashlib, pathlib, shutil, subprocess, sys
+          sys.path.insert(0,'glass')
+          import usb_compat as u
+          root=pathlib.Path('fixture')
+          target=root/'system/etc/init/hw/init.usb.configfs.rc'
+          target.parent.mkdir(parents=True)
+          old=b'on property:sys.usb.config=mtp\n    write /config/usb_gadget/g1/UDC controller\n'
+          old+=b'\n'*(7494-len(old))
+          target.write_bytes(old)
+          companion=target.with_name('init.usb.rc')
+          companion.write_bytes(b'# preserved Android 16 USB configuration\n')
+          (root/'system/apex').mkdir()
+          (root/'system/apex/adbd.apex').write_bytes(b'fixture signed container marker')
+          (root/'system/etc/selinux').mkdir()
+          (root/'system/etc/selinux/plat_sepolicy.cil').write_bytes(b'fixture policy marker')
+          replacement=b'on property:sys.usb.config=mtp,adb\n    start adbd\n'
+          replacement+=b'\n'*(5674-len(replacement))
+          image=pathlib.Path('fixture.img')
+          with image.open('wb') as f:f.truncate(32*1024*1024)
+          subprocess.run(['mke2fs','-q','-t','ext4','-d',str(root),str(image)],check=True)
+          subprocess.run(['e2fsck','-fn',str(image)],check=True)
+          orig=u.file_sha(image)
+          copy=pathlib.Path('candidate.img')
+          shutil.copyfile(image,copy)
+          try:
+              u.patch_same_inode(copy,u.TARGET,replacement,'0'*64)
+              raise AssertionError('wrong hash accepted')
+          except ValueError as e:
+              assert 'preimage mismatch' in str(e)
+          assert u.file_sha(copy)==orig
+          result=u.patch_same_inode(copy,u.TARGET,replacement,u.sha(old))
+          assert result['original_size']==7494 and result['same_inode'] and result['changed_bytes']>0
+          assert u.file_sha(image)==orig
+          assert u.dbg(copy,'cat /system/etc/init/hw/init.usb.rc')==companion.read_text()
+          assert u.dbg(copy,'cat /system/apex/adbd.apex')=='fixture signed container marker'
+          assert u.dbg(copy,'cat /system/etc/selinux/plat_sepolicy.cil')=='fixture policy marker'
+          subprocess.run(['e2fsck','-fn',str(copy)],check=True)
+          print('PASS: exact preimage rejection, same inode, independent readback, e2fsck, original system unchanged, adbd and SELinux policy unchanged')
+          print(result)
+          PY
