@@ -1,0 +1,85 @@
+name: A13 glass donor inventory
+on:
+  push:
+    branches: [a13-glass-donor-audit]
+    paths: ['.github/workflows/a13-glass-donor-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Install read-only inspection tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq e2fsprogs erofs-utils android-sdk-libsparse-utils
+          df -h .
+      - name: Fetch public donor for analysis
+        run: |
+          curl --fail --location --retry 3 --retry-delay 5 --connect-timeout 20 --max-time 1200 --output donor.zip 'https://downloads.sourceforge.net/project/mystic-gsi-updates/ColorOS/Coloros-RE5C94L1-16-1765293415996-AB-20260105-MysticGSI.zip'
+          sha256sum donor.zip
+          file donor.zip
+      - name: Inspect archive and extract only system image
+        run: |
+          python3 - <<'PY'
+          import zipfile, shutil, pathlib, lzma, re
+          with zipfile.ZipFile('donor.zip') as z:
+              for entry in z.infolist():
+                  print(ascii(entry.filename), entry.file_size, entry.compress_size)
+              candidates = [i for i in z.infolist() if not i.is_dir() and re.search(r'(?:^|/)(?:system|[^/]*AB[^/]*)\.img(?:\.xz)?$',i.filename,re.I)]
+              if len(candidates) != 1:
+                  candidates = [i for i in z.infolist() if not i.is_dir() and re.search(r'\.img(?:\.xz)?$',i.filename,re.I) and i.file_size > 100*1024*1024]
+              if len(candidates) != 1:
+                  raise SystemExit('No unique system image: '+repr([i.filename for i in candidates]))
+              i = candidates[0]
+              print('Selected:', ascii(i.filename))
+              with z.open(i) as raw, open('system.img','wb') as out:
+                  if i.filename.lower().endswith('.xz'):
+                      with lzma.LZMAFile(raw) as src: shutil.copyfileobj(src,out,16*1024*1024)
+                  else: shutil.copyfileobj(raw,out,16*1024*1024)
+          pathlib.Path('donor.zip').unlink()
+          PY
+          file system.img
+          sha256sum system.img
+          df -h .
+      - name: Inspect filesystem without mounting or executing donor
+        run: |
+          python3 - <<'PY'
+          import pathlib, struct, subprocess, re, os
+          p = pathlib.Path('system.img')
+          with p.open('rb') as f:
+              magic = f.read(4)
+          if magic == bytes.fromhex('3aff26ed'):
+              subprocess.run(['simg2img','system.img','raw.img'],check=True)
+              p.unlink()
+              pathlib.Path('raw.img').rename(p)
+          with p.open('rb') as f:
+              f.seek(1024); erofs = f.read(4) == bytes.fromhex('e2e1f5e0')
+              f.seek(1080); ext4 = f.read(2) == bytes.fromhex('53ef')
+          print('File size:',p.stat().st_size,'EROFS:',erofs,'EXT:',ext4)
+          if not (ext4 or erofs): raise SystemExit('Unrecognized filesystem')
+          def run(args):
+              r=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace',timeout=45)
+              return r.stdout
+          paths=['/','/system','/system_ext','/product','/system/system_ext','/system/product','/system/lib','/system/lib64','/system/bin','/system/framework','/system/apex','/system/priv-app','/system/system_ext/priv-app','/system/product/priv-app','/system/etc/init','/lib','/lib64','/bin','/framework','/apex','/priv-app']
+          props=['/build.prop','/system/build.prop','/product/build.prop','/system/product/build.prop','/system_ext/build.prop','/system/system_ext/build.prop']
+          for path in paths:
+              cmd=['debugfs','-R','ls -p '+path,str(p)] if ext4 else ['dump.erofs','--ls','--path='+path,str(p)]
+              out=run(cmd)
+              print('PATH',path)
+              # For large directories limit output to relevant subsystem names.
+              for line in out.splitlines()[:300]:
+                  if path in ['/','/system','/system_ext','/product','/system/system_ext','/system/product'] or re.search(r'zygote|bpf|systemui|surfaceflinger|hwui|renderengine|libgui|libui|composer|vndk|launcher|oplus|realme|coloros|apex|framework|servicemanager|init|vivo',line,re.I):
+                      print(ascii(line[:260]))
+          for path in props:
+              cmd=['debugfs','-R','cat '+path,str(p)] if ext4 else ['dump.erofs','--cat='+path,str(p)]
+              out=run(cmd)
+              print('PROPS',path)
+              for line in out.splitlines():
+                  if re.match(r'^(ro\.(build\.(version\.sdk|version\.release|version\.security_patch|fingerprint|id)|product\.(cpu\.|board|brand|device|model)|system\.build\.fingerprint|zygote|vndk\.|board\.platform|treble\.|vendor\.build\.version\.sdk))',line):
+                      print(ascii(line[:320]))
+          PY
+          rm -f system.img
