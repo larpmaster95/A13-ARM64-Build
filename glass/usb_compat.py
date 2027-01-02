@@ -97,6 +97,57 @@ def patch_same_inode(image, target, replacement, expected):
             "changed_bytes":sum(a!=b for a,b in zip(old,next_bytes)),"original_size":len(old),
             "replacement_size":len(replacement),"same_inode":True}
 
+ABI_VALUES = {"ro.product.cpu.abilist":"arm64-v8a,armeabi-v7a,armeabi",
+              "ro.product.cpu.abilist64":"arm64-v8a",
+              "ro.product.cpu.abilist32":"armeabi-v7a,armeabi"}
+ELF_TARGETS = {
+    "/system/bin/app_process64":("afd7791f44887f79ea8f976c7e90065f1df9bd1416a0e12c67297ad0906bf05c",2,183),
+    "/system/bin/app_process32":("1e4a473d0829ac110b4f2a6f173217c1c9657a7e1223a81f6e496f3401a582a8",1,40)}
+ZYGOTE_INIT_HASH = "600553236e21eb61e68ab6e478d90ec1fac281df71562e3793e14b34f1509b52"
+
+def abi_replacement(raw):
+    """Only repair mixed-ABI declarations; preserve all unrelated properties."""
+    text=raw.decode("utf-8",errors="strict")
+    require("\x00" not in text,"Invalid property file")
+    def key(row):
+        t=row.strip()
+        return t.split("=",1)[0].strip() if "=" in t and not t.startswith("#") else ""
+    rows=text.splitlines()
+    existing=[row for row in rows if key(row) and key(row) not in ABI_VALUES]
+    kept=[row for row in rows if key(row) not in ABI_VALUES]
+    while kept and not kept[-1].strip(): kept.pop()
+    wanted=[f"{k}={v}" for k,v in ABI_VALUES.items()]
+    def encode(): return ("\n".join(kept+wanted)+"\n").encode("utf-8")
+    out=encode()
+    if len(out)>len(raw):
+        # Comments are not consumed by Android's property parser.
+        kept=[row for row in kept if row.strip() and not row.lstrip().startswith("#")]
+        out=encode()
+    require(len(out)<=len(raw),"Mixed ABI properties do not fit existing inode")
+    require([row for row in out.decode("utf-8").splitlines() if key(row) and key(row) not in ABI_VALUES]==existing,
+            "Unexpected non-ABI property change")
+    return out
+
+def repair_mixed_abi(image):
+    with tempfile.TemporaryDirectory(prefix="glass-abi-") as d:
+        p=Path(d)
+        for target,(digest,cls,machine) in ELF_TARGETS.items():
+            data=dump(image,target,p/("app"+str(cls)))
+            require(sha(data)==digest and data[:4]==b"\x7fELF" and data[4]==cls and data[5]==1 and int.from_bytes(data[18:20],"little")==machine,
+                    "Unexpected app_process cohort")
+        for cls,base,machine in ((1,"lib",40),(2,"lib64",183)):
+            data=dump(image,"/system/"+base+"/libandroid_runtime.so",p/("runtime"+str(cls)))
+            require(data[:4]==b"\x7fELF" and data[4]==cls and data[5]==1 and int.from_bytes(data[18:20],"little")==machine,
+                    "Mixed Android runtime incomplete")
+        rc=dump(image,"/system/etc/init/hw/init.zygote64_32.rc",p/"zygote")
+        require(sha(rc)==ZYGOTE_INIT_HASH,"Mixed Zygote init does not match inspected donor")
+        target="/system/build.prop"
+        original=dump(image,target,p/"build.prop")
+        require(b"ro.system.build.fingerprint=oplus/ossi/ossi:16/BP2A.250605.015/1765293415996:user/release-keys" in original,
+                "Unexpected donor fingerprint")
+        next_bytes=abi_replacement(original)
+        return patch_same_inode(image,target,next_bytes,sha(original))
+
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--system",required=True,type=Path)
@@ -121,11 +172,12 @@ def main():
             shutil.copyfileobj(src,dst,16*1024*1024)
         run(["e2fsck","-fn",intermediate],timeout=900)
         result=patch_same_inode(intermediate,TARGET,ref,USB_HASH)
+        result["mixed_abi"]=repair_mixed_abi(intermediate)
         run(["e2fsck","-fn",intermediate],timeout=900)
         require(file_sha(a.system)==DONOR_HASH,"Original image changed unexpectedly")
         result["output_sha256"]=file_sha(intermediate)
         result["status"]="USB compatibility intermediate; not boot validated"
-        result["remaining"]=["matching Android 16 BPF/kernel support","SELinux vendor policy compile and runtime check","Zygote and SystemServer runtime","trusted image signing and DSU acceptance"]
+        result["remaining"]=["matching Android 16 BPF/kernel support","SELinux vendor policy compile and runtime check","host must already use mixed Zygote; Zygote and SystemServer runtime","trusted image signing and DSU acceptance"]
         intermediate.rename(a.out)
         print(json.dumps(result,indent=2))
     except BaseException:
