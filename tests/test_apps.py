@@ -66,3 +66,18 @@ class FitFlow(unittest.TestCase):
                 stage.assert_called_once()
             self.assertEqual(json.loads((work/'play-fit.json').read_text())['omitted'],['/priv-app/Eleven'])
             self.assertEqual(original.read_bytes(),b'test')
+
+class SignatureCheck(unittest.TestCase):
+    def test_signers(self):
+        files={'gsf':'gsf.apk','gms':'gms.apk','store':'store.apk'}
+        with patch('check_apps.verified_signer',side_effect=['a','a','b']):
+            with self.assertRaisesRegex(ValueError,'certificates differ'):
+                check_apps.check_signatures(ROOT,files)
+        with patch('check_apps.verified_signer',return_value='a'):
+            with self.assertRaisesRegex(ValueError,'Unexpected signer'):
+                check_apps.check_signatures(ROOT,files)
+        with patch('check_apps.verified_signer',return_value=check_apps.EXPECTED_SIGNER):
+            self.assertEqual(check_apps.check_signatures(ROOT,files),check_apps.EXPECTED_SIGNER)
+        with patch('check_apps.subprocess.check_output',side_effect=subprocess.CalledProcessError(1,['apksigner'])):
+            with self.assertRaises(subprocess.CalledProcessError):
+                check_apps.verified_signer('broken.apk')

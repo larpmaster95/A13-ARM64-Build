@@ -1,6 +1,6 @@
 GAPPS_VARIANT := pico
 # Retain the store and services. Omit optional speech and migration tools.
-GAPPS_EXCLUDED_PACKAGES += GoogleTTS AndroidMigratePrebuilt GoogleFeedback Turbo
+GAPPS_EXCLUDED_PACKAGES += GoogleTTS AndroidMigratePrebuilt GoogleFeedback Turbo Phonesky PrebuiltGmsCore GoogleServicesFramework
 LOCAL_PATH := device/lenovo/a5500f
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/rootdir/init.mt8121.rc:root/init.mt8121.rc \
@@ -35,3 +35,5 @@ PRODUCT_PACKAGES += liba5500f_compat
 
 # Build from separately synced packages. Do not silently produce a vanilla build.
 $(call inherit-product, vendor/opengapps/build/opengapps-packages.mk)
+
+PRODUCT_PACKAGES += A5500FPhonesky A5500FPrebuiltGmsCore A5500FGoogleServicesFramework

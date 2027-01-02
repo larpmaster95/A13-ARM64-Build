@@ -2,7 +2,7 @@
 import hashlib, io, os, re, subprocess, tarfile, zipfile
 from pathlib import Path
 from pico import EXPECTED
-from check_apps import verify
+from check_apps import verify,verified_signer,EXPECTED_SIGNER
 
 MODULES={
     'Core/gsfcore-all.tar.lz':('GoogleServicesFramework','com.google.android.gsf'),
@@ -24,7 +24,10 @@ def digest(path):
     with path.open('rb') as f:
         return hashlib.file_digest(f,'sha256').hexdigest()
 
-def extract(archive,root):
+def extract(archive,root,mtg=None):
+    if mtg is None:mtg=archive.with_name('mtg.zip')
+    if digest(mtg)!='931498581745d664f76a39a7ec01396494f3e1000fbb57df2e2fb85485a93629':
+        raise ValueError('Wrong MindTheGapps ARM Pie archive')
     if digest(archive)!=EXPECTED:raise ValueError('Open GApps archive digest mismatch')
     result={}
     with zipfile.ZipFile(archive) as z:
@@ -32,7 +35,7 @@ def extract(archive,root):
             path=root/'priv-app'/name/(name+'.apk')
             path.parent.mkdir(parents=True)
             if name=='Phonesky':
-                with zipfile.ZipFile(archive.with_name('mtg.zip')) as alternate:
+                with zipfile.ZipFile(mtg) as alternate:
                     candidates=[n for n in alternate.namelist() if n.lower().endswith('/phonesky.apk')]
                     if len(candidates)!=1:
                         raise ValueError([n for n in alternate.namelist() if n.endswith('.apk')])
@@ -49,15 +52,10 @@ def extract(archive,root):
                 raise ValueError('Unexpected package for '+name)
             sdk=re.search(r"^sdkVersion:'(\d+)'",badging,re.M)
             if sdk and int(sdk[1])>28:raise ValueError('Incompatible minSdk')
-            cert=subprocess.check_output(['apksigner','verify','--min-sdk-version','28',
-                    '--max-sdk-version','28','--print-certs',path],text=True)
-            signer=re.search(r'certificate SHA-256 digest: ([0-9a-fA-F]{64})',cert)
-            if not signer:raise ValueError('Missing signer information')
-            print('APK_SIGNATURE',package,signer[1],path.stat().st_size,flush=True)
-            if result and result['GoogleServicesFramework']['signer']!=signer[1]:
-                raise ValueError('Mismatched APK signing certificate')
+            signer=verified_signer(path)
+            if signer!=EXPECTED_SIGNER:raise ValueError('Unexpected signing certificate')
             result[name]=dict(package=package,variant=member,bytes=path.stat().st_size,
-                sha256=digest(path),signer=signer[1],signature_verified_for_sdk28=True)
+                sha256=digest(path),signer=signer,signature_verified_for_sdk28=True)
     verify(root,'aapt')
     return result
 
@@ -85,3 +83,14 @@ def stage(image,root,packages):
         if digest(restored)!=record['sha256']:raise ValueError('Readback failed '+name)
         record['readback']=True
         print('APK_OK',record['package'],record['bytes'],flush=True)
+
+
+if __name__=='__main__':
+    import shutil, tempfile
+    local=Path(__file__).resolve().parents[1]/'local'
+    local.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory() as work:
+        root=Path(work)
+        apps=extract(Path(os.environ['A5500F_PICO_ZIP']),root,Path(os.environ['A5500F_MTG_ZIP']))
+        for name in apps:
+            shutil.copyfile(root/'priv-app'/name/(name+'.apk'),local/(name+'.apk'))

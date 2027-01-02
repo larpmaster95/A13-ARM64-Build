@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys, subprocess, re
 
+EXPECTED_SIGNER='f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83'
 REQUIRED={'com.android.vending','com.google.android.gms','com.google.android.gsf'}
 def verify(root, aapt):
     found={}
@@ -18,5 +19,21 @@ def verify(root, aapt):
     if absent:raise ValueError('Missing Android packages: '+', '.join(sorted(absent)))
     return found
 
+def verified_signer(apk):
+    text=subprocess.check_output(['apksigner','verify','--min-sdk-version','28',
+        '--max-sdk-version','28','--print-certs',apk],text=True)
+    certs=re.findall(r'certificate SHA-256 digest: ([0-9a-fA-F]{64})',text)
+    if len(certs)!=1:raise ValueError('Expected a single signing certificate')
+    return certs[0].lower()
+
+def check_signatures(root,files):
+    certs={verified_signer(root / rel) for rel in files.values()}
+    if len(certs)!=1:raise ValueError('Google package signing certificates differ')
+    cert=certs.pop()
+    if cert!=EXPECTED_SIGNER:raise ValueError('Unexpected signer for Google applications')
+    return cert
+
 if __name__=='__main__':
-    print(verify(Path(sys.argv[1]),sys.argv[2]))
+    root=Path(sys.argv[1])
+    found=verify(root,sys.argv[2])
+    print(found,check_signatures(root,found))
