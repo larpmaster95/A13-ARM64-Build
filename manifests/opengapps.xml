@@ -1,0 +1,7 @@
+<manifest>
+  <remote name="a5500f-gapps" fetch="https://github.com/opengapps/" />
+  <remote name="a5500f-packages" fetch="https://gitlab.opengapps.org/opengapps/" />
+  <project path="vendor/opengapps/build" name="aosp_build" revision="816160a352a46fc08d50dcbcd88a02df977312aa" remote="a5500f-gapps" />
+  <project path="vendor/opengapps/sources/all" name="all" clone-depth="1" revision="master" remote="a5500f-packages" />
+  <project path="vendor/opengapps/sources/arm" name="arm" clone-depth="1" revision="master" remote="a5500f-packages" />
+</manifest>

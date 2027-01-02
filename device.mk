@@ -1,3 +1,4 @@
+GAPPS_VARIANT := pico
 LOCAL_PATH := device/lenovo/a5500f
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/rootdir/init.mt8121.rc:root/init.mt8121.rc \
@@ -29,3 +30,6 @@ PRODUCT_PACKAGES += \
 
 # Staged for ABI testing. Legacy consumers still require integration.
 PRODUCT_PACKAGES += liba5500f_compat
+
+# Build from separately synced packages. Do not silently produce a vanilla build.
+$(call inherit-product, vendor/opengapps/build/opengapps-packages.mk)

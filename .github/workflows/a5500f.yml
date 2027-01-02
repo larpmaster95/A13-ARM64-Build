@@ -56,3 +56,22 @@ jobs:
         with:
           name: a5500f-pie-comparison
           path: report/
+  play-store-budget:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check build host capacity and Open GApps inputs
+        run: |
+          df -h .
+          for project in all arm; do
+            git ls-remote https://gitlab.opengapps.org/opengapps/$project.git refs/heads/master || echo "Unavailable Google package source $project"
+          done
+      - run: sudo apt-get update -qq && sudo apt-get install -y lzip
+      - run: bash tools/pico.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: a5500f-pico-inventory
+          path: pico.json
