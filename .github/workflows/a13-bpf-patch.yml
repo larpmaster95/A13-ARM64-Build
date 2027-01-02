@@ -1,0 +1,43 @@
+name: A13 patched tethering APEX
+on:
+  push:
+    branches: [a13-glass-donor-audit]
+    paths: ['glass/patch_tethering.py', '.github/workflows/a13-bpf-patch.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install tools and test
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq e2fsprogs apksigner zipalign openssl
+          python3 -m unittest discover -s glass/tests -p 'test_[ep]*.py' -v
+      - name: Fetch the exact donor
+        run: |
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 1200 -o donor.zip 'https://downloads.sourceforge.net/project/mystic-gsi-updates/ColorOS/Coloros-RE5C94L1-16-1765293415996-AB-20260105-MysticGSI.zip'
+          echo '32dde24381be3344ae79b7a55085829f300b55a91a62f29a78b36e5267d18840  donor.zip' | sha256sum -c -
+          unzip -q donor.zip system.img
+          rm donor.zip
+          echo '596a6e35820adf6fa36d80c2939ea0ae09593e53a88b7038ca257fd29bf0cba0  system.img' | sha256sum -c -
+      - name: Extract BPF components
+        run: python3 glass/extract_bpf.py system.img bpf-components
+      - name: Patch, re-sign and verify
+        run: |
+          curl --fail --location --retry 3 -o avbtool.py https://raw.githubusercontent.com/LineageOS/android_external_avb/5b9967317241775cdf985c9236741ac4243de420/avbtool.py
+          echo '2f8dfbf118e37566d8e3cf54fa252614955b7acc12c233a6b232068a3fae8f9f  avbtool.py' | sha256sum -c -
+          python3 glass/patch_tethering.py --capex bpf-components/apex/*.apex --avbtool avbtool.py --out patched
+      - uses: actions/upload-artifact@v4
+        with:
+          name: A13-tethering-patched
+          path: |
+            patched/*.apex
+            patched/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
