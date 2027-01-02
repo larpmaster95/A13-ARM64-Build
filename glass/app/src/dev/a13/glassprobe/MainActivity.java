@@ -78,7 +78,7 @@ public final class MainActivity extends Activity {
             toast("Report copied. Review before sharing.");
         });
         LinearLayout gates=panel("Boot readiness");
-        gates.addView(text("Zygote & SystemServer • device validation required\nSELinux • enforcing required\nBPF • matching signed Android 16 cohort required\nUSB • authorized ADB / MTP validation required\nNative ColorOS blur • test after SystemUI starts",14,FG,false));
+        gates.addView(text("Zygote & SystemServer • device validation required\nSELinux • enforcing required\nBPF • stock Android 16 needs kernel 5.4+; see Current boot\nUSB • authorized ADB / MTP validation required\nNative ColorOS blur • test after SystemUI starts",14,FG,false));
         refresh();
     }
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
@@ -102,6 +102,7 @@ public final class MainActivity extends Activity {
             String[] keys={"ro.system.build.fingerprint","ro.vendor.build.fingerprint","ro.build.version.sdk","ro.vendor.build.version.sdk","ro.vndk.version","ro.product.cpu.abilist","ro.zygote","init.svc.zygote","init.svc.zygote_secondary","init.svc.apexd","init.svc.surfaceflinger","init.svc.adbd","init.svc.netbpfload","init.svc.bpfloader","sys.boot_completed","sys.usb.config","sys.usb.state","sys.usb.configfs","ro.surface_flinger.supports_background_blur"};
             for(String k:keys)s.append(k).append(" = ").append(prop(k)).append("\n");
             s.append("SystemServer: ").append("1".equals(boot)?"Android reports boot completed; framework operational.":"not confirmed by boot completion").append("\n");
+            s.append(bpfGate(kernel)).append("\n");
             s.append("Scope: current running OS only. Properties may be unavailable to an ordinary app.\n");
             snapshot=s.toString();
             boolean match=Build.MODEL.equalsIgnoreCase("SM-A136B")&&kernel.startsWith("4.14");
@@ -148,6 +149,15 @@ public final class MainActivity extends Activity {
             }).start();
         }else working=false;
     }
+    /** Stock Android 16 (25Q2+) network BPF loading needs kernel 5.4 or newer. */
+    static String bpfGate(String kernel){
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("^(\\d{1,3})\\.(\\d{1,3})").matcher(kernel);
+        if(!m.find())return "BPF kernel gate: unknown (kernel version unreadable)";
+        int major=Integer.parseInt(m.group(1)),minor=Integer.parseInt(m.group(2));
+        return major>5||(major==5&&minor>=4)
+            ?"BPF kernel gate: version meets 5.4 (features still untested)"
+            :"BPF kernel gate: BLOCKED for stock Android 16 (below 5.4; needs patched BPF components or a suitable kernel)";
+    }
     static boolean near(String s,String name,String... failures){
         for(String line:s.split("\\r?\\n"))if(line.contains(name))for(String f:failures)if(line.contains(f))return true;
         return false;
@@ -156,7 +166,7 @@ public final class MainActivity extends Activity {
         String s=raw.toLowerCase(Locale.ROOT);StringBuilder b=new StringBuilder("Observed indications (verify against full log):\n");
         if(near(s,"zygote","abort","failed","fatal","exception","preload"))b.append("• Zygote startup/preload failure: check ABI and missing classes or native symbols.\n");
         if(near(s,"systemserver","exception","fatal","failed")||near(s,"system_server","fatal","crash","exception"))b.append("• SystemServer failure: capture the first exception and its cause.\n");
-        if(near(s,"bpf","verifier","unsupported","failed","invalid"))b.append("• BPF error: compare kernel support and matching loader/tethering implementation.\n");
+        if(near(s,"bpf","verifier","unsupported","requires kernel","failed","invalid"))b.append("• BPF error: compare kernel support and matching loader/tethering implementation.\n");
         if(s.contains("avc: denied"))b.append("• SELinux denial: compare affected domains and labels with the vendor policy. Keep enforcing.\n");
         if(near(s,"apex","signature","failed","verification","mount error"))b.append("• APEX issue: verify signing and activation compatibility.\n");
         if(near(s,"configfs","failed","error")||s.contains("gadget_dev_desc_udc_store"))b.append("• USB/configfs issue: inspect Samsung vendor gadget handling.\n");
