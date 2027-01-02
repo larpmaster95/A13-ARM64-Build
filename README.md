@@ -2,6 +2,8 @@
 
 Experimental LineageOS 16.0 device tree for the Wi-Fi tablet only. No bootable ROM or OTA has been validated. CI runs component tests and publishes source, the compatibility library and measurements. There is no flashable output.
 
+[Read-only Fastboot checks and installation status](BOOTLOADER.md)
+
 ## Target
 
 - MT8121 on the MT6582 platform, ARMv7 Cortex-A7, 32-bit Binder, 1 GB RAM.
