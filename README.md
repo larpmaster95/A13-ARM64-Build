@@ -60,6 +60,11 @@ The first comparison found 21 unmatched names assuming the private Lenovo provid
 
 The intended private source build uses Open GApps Pico for ARM, excluding optional speech, feedback, migration and Turbo modules. The Play Store is Phonesky. The build checks the staging tree for com.android.vending, com.google.android.gms and com.google.android.gsf using aapt. This checks package presence only. Google sign-in and device certification are unverified. Do not publish proprietary packages without redistribution rights.
 
-CI checks the SHA-256 of the Open GApps ARM 9.0 Pico 20220215 release, inventories APK lengths without running the installer, then tries fitting inert files the size of the largest variant of each core APK in a temporary copy of the reference filesystem. The trial may omit optional applications and checks ext4 integrity. It does not install APKs. The complete package set, privileges, vendor libraries and compiled output can require more space. See play-fit.json for the exact omissions and outcome.
+CI checks the SHA-256 of the Open GApps ARM 9.0 Pico 20220215 release, inventories APK lengths without running the installer, then selects three real APKs for the 213 dpi target. It uses aapt and apksigner for identity and signature checks, stages the APKs under priv-app on a temporary ext4 copy, verifies SHA-256 readback, and runs e2fsck. No Android package code runs. No app binaries or modified filesystem are published. The trial can omit optional apps on the temporary copy. This is a packaging test only. The complete package set, privileges, vendor libraries and compiled output can require more space. See play-fit.json for the exact omissions and outcome.
 
 Source https://github.com/opengapps/aosp_build
+
+
+## Stock cache
+
+The supplied ROW cache.img (SHA-256 572ac12ff2d1ca61a117e8119c658593971e685f5d50f0fd319e45cd803d6c0b) is a sparse 256 MiB ext4 filesystem with an empty lost+found. Its 65,536 blocks of 4096 bytes match the cache partition. It does not contribute to system space. No repartitioning or cache writes are needed for the host checks.

@@ -41,3 +41,28 @@ class Variants(unittest.TestCase):
         candidates=['./160/core.apk','./240-320/core.apk','./480/core.apk']
         self.assertEqual(select(candidates),candidates[1])
         with self.assertRaises(ValueError):select(['other/a.apk','other/b.apk'])
+
+class FitFlow(unittest.TestCase):
+    def test_space_before_staging(self):
+        import runpy, json
+        from check_system import LIMIT
+        with tempfile.TemporaryDirectory() as td:
+            work=Path(td)
+            original=work/'original'
+            original.write_bytes(b'test')
+            dropped=[]
+            def host(cmd,**kw):
+                result=''
+                if cmd[0]=='dumpe2fs':
+                    result='Block size: 4096\nFree blocks: %d\n' % (55000 if dropped else 40000)
+                elif cmd[0]=='resize2fs' and '-f' in cmd:
+                    with open(cmd[2],'r+b') as f:f.truncate(LIMIT)
+                elif cmd[0]=='debugfs':
+                    if cmd[-2]=='stat /priv-app/Eleven':result='Type: directory'
+                    if cmd[-2].startswith('rmdir '):dropped.append(cmd[-2])
+                return subprocess.CompletedProcess(cmd,0,result)
+            with patch.object(sys,'argv',['fit.py',str(original),td,'fake.zip']), patch('subprocess.run',side_effect=host), patch('play_stage.extract',return_value={'stub':{'bytes':190000000}}), patch('play_stage.stage') as stage:
+                runpy.run_path(str(ROOT/'tools/fit.py'))
+                stage.assert_called_once()
+            self.assertEqual(json.loads((work/'play-fit.json').read_text())['omitted'],['/priv-app/Eleven'])
+            self.assertEqual(original.read_bytes(),b'test')

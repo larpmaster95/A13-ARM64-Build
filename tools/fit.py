@@ -62,7 +62,15 @@ with tempfile.TemporaryDirectory() as td:
         target=sum(sizes.values())
         removed=[]
         for name in ['Eleven','Gallery2','Recorder','AudioFX','Etar','Calendar','DeskClock','ExactCalculator','Jelly','Email','Exchange2','Music','LiveWallpapers','WallpaperPicker']:
-            if space()<=target+block*32:raise ValueError('No room for the Google APKs')
+            if space()>=target+reserve:break
+            for base in ['/app','/priv-app']:
+                folder=base+'/'+name
+                if 'Type: directory' in debug('stat '+folder):
+                    drop(folder)
+                    removed.append(folder)
+        check()
+        stats=dict(apk_budget_bytes=target,free_after_omissions=space(),omitted=removed)
+        if space()<=target+block*32:raise ValueError('No room for the Google APKs')
         stage(p,Path(td),packages)
         check()
         stats.update(allocation_test=True,remaining_bytes=space(),packages=packages,boot_tested=False)
