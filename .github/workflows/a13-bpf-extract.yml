@@ -1,0 +1,36 @@
+name: A13 BPF component extract
+on:
+  push:
+    branches: [a13-glass-donor-audit]
+    paths: ['glass/extract_bpf.py', '.github/workflows/a13-bpf-extract.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install tools and test
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq e2fsprogs binutils
+          python3 -m unittest discover -s glass/tests -p 'test_extract.py' -v
+      - name: Fetch the exact donor
+        run: |
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 1200 -o donor.zip 'https://downloads.sourceforge.net/project/mystic-gsi-updates/ColorOS/Coloros-RE5C94L1-16-1765293415996-AB-20260105-MysticGSI.zip'
+          echo '32dde24381be3344ae79b7a55085829f300b55a91a62f29a78b36e5267d18840  donor.zip' | sha256sum -c -
+          unzip -q donor.zip system.img
+          rm donor.zip
+          echo '596a6e35820adf6fa36d80c2939ea0ae09593e53a88b7038ca257fd29bf0cba0  system.img' | sha256sum -c -
+      - name: Extract BPF components
+        run: python3 glass/extract_bpf.py system.img bpf-components
+      - uses: actions/upload-artifact@v4
+        with:
+          name: A13-BPF-components
+          path: bpf-components/
+          if-no-files-found: error
+          retention-days: 14
