@@ -29,14 +29,21 @@ def extract(archive,root):
     result={}
     with zipfile.ZipFile(archive) as z:
         for module,(name,package) in MODULES.items():
-            data=subprocess.run(['lzip','-dc'],input=z.read(module),capture_output=True,check=True).stdout
-            with tarfile.open(fileobj=io.BytesIO(data)) as t:
-                names=[m.name for m in t if m.isfile() and m.name.endswith('.apk')]
-                print('APK_VARIANTS',name,names,flush=True)
-                member=select(names)
-                path=root/'priv-app'/name/(name+'.apk')
-                path.parent.mkdir(parents=True)
-                path.write_bytes(t.extractfile(member).read())
+            path=root/'priv-app'/name/(name+'.apk')
+            path.parent.mkdir(parents=True)
+            if name=='Phonesky':
+                with zipfile.ZipFile(archive.with_name('mtg.zip')) as alternate:
+                    candidates=[n for n in alternate.namelist() if n.lower().endswith('/phonesky.apk')]
+                    if len(candidates)!=1:
+                        raise ValueError([n for n in alternate.namelist() if n.endswith('.apk')])
+                    member=candidates[0]
+                    path.write_bytes(alternate.read(member))
+            else:
+                data=subprocess.run(['lzip','-dc'],input=z.read(module),capture_output=True,check=True).stdout
+                with tarfile.open(fileobj=io.BytesIO(data)) as t:
+                    names=[m.name for m in t if m.isfile() and m.name.endswith('.apk')]
+                    member=select(names)
+                    path.write_bytes(t.extractfile(member).read())
             badging=subprocess.check_output(['aapt','dump','badging',path],text=True,errors='replace')
             if not badging.startswith("package: name='"+package+"'"):
                 raise ValueError('Unexpected package for '+name)
@@ -46,6 +53,9 @@ def extract(archive,root):
                     '--max-sdk-version','28','--print-certs',path],text=True)
             signer=re.search(r'certificate SHA-256 digest: ([0-9a-fA-F]{64})',cert)
             if not signer:raise ValueError('Missing signer information')
+            print('APK_SIGNATURE',package,signer[1],path.stat().st_size,flush=True)
+            if result and result['GoogleServicesFramework']['signer']!=signer[1]:
+                raise ValueError('Mismatched APK signing certificate')
             result[name]=dict(package=package,variant=member,bytes=path.stat().st_size,
                 sha256=digest(path),signer=signer[1],signature_verified_for_sdk28=True)
     verify(root,'aapt')

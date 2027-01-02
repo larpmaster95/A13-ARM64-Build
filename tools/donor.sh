@@ -20,4 +20,9 @@ else
 fi
 python3 tools/inspect_pie.py "$work/system.img" "$work/lib" report
 bash tools/pico.sh "$work/pico.zip"
+# The Open GApps 20220215 vending APK failed apksigner for API 28.
+release=MindTheGapps-9.0.0-arm-20230922_081043
+base=https://github.com/MindTheGapps/9.0.0-arm/releases/download
+curl --proto '=https' --proto-redir '=https' --retry 3 -fsSL "$base/$release/$release.zip" -o "$work/mtg.zip"
+sha256sum "$work/mtg.zip"
 python3 tools/fit.py "$work/system.img" report "$work/pico.zip"
