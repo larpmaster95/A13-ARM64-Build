@@ -1,0 +1,47 @@
+name: A13 Glass Lab APK R1
+on:
+  push:
+    branches: [a13-glass-donor-audit]
+    paths: ['glass/app/**', '.github/workflows/a13-glass-apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build and sign test APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0'
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          PLATFORM="$ANDROID_HOME/platforms/android-35/android.jar"
+          mkdir -p build/glass/classes build/glass/dex build/glass/out
+          javac -source 8 -target 8 -bootclasspath "$PLATFORM" -encoding UTF-8 -d build/glass/classes $(find glass/app/src -name '*.java')
+          jar cf build/glass/classes.jar -C build/glass/classes .
+          "$BT/d8" --min-api 28 --lib "$PLATFORM" --output build/glass/dex build/glass/classes.jar
+          "$BT/aapt2" link -I "$PLATFORM" --manifest glass/app/AndroidManifest.xml -o build/glass/base.apk
+          cp build/glass/base.apk build/glass/unsigned.apk
+          zip -j build/glass/unsigned.apk build/glass/dex/classes.dex
+          "$BT/zipalign" -f 4 build/glass/unsigned.apk build/glass/aligned.apk
+          keytool -genkeypair -keystore build/glass/debug.jks -alias glasslab -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=A13 Glass Lab test'
+          "$BT/apksigner" sign --ks build/glass/debug.jks --ks-key-alias glasslab --ks-pass pass:android --key-pass pass:android --out build/glass/out/A13-Glass-Lab-R1.apk build/glass/aligned.apk
+          "$BT/apksigner" verify --verbose --print-certs build/glass/out/A13-Glass-Lab-R1.apk
+          "$BT/aapt2" dump badging build/glass/out/A13-Glass-Lab-R1.apk
+          (cd build/glass/out && sha256sum A13-Glass-Lab-R1.apk > SHA256SUMS.txt)
+      - name: Publish signed test artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: A13-Glass-Lab-R1
+          path: build/glass/out/
+          if-no-files-found: error
+          retention-days: 30
