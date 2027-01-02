@@ -26,7 +26,7 @@ def verified_signer(apk):
     lines=[line.strip() for line in text.splitlines() if 'certificate SHA-256 digest:' in line]
     certs=set()
     for line in lines:
-        if not line.startswith('Signer '):continue
+        if not re.match(r'^(?:V\d+(?:\.\d+)? )?Signer(?: |:)',line,re.I):continue
         prefix,_,digest=line.partition(' certificate SHA-256 digest: ')
         if not re.fullmatch('[0-9a-fA-F]{64}',digest):
             raise ValueError('Unrecognized signer output '+line)
